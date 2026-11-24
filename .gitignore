@@ -1,0 +1,11 @@
+# Runtime data (when scaffold exists)
+data/
+node_modules/
+dist/
+.env
+.env.local
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db

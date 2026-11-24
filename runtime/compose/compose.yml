@@ -1,0 +1,56 @@
+# Big Brain — full stack (scaffold)
+# Run from WSL2: docker compose -f runtime/compose/compose.yml up --build
+#
+# Requires: Docker + NVIDIA Container Toolkit for `llm` GPU (see docs/docker-wsl-setup.md)
+
+name: big-brain
+
+services:
+  chroma:
+    image: chromadb/chroma:0.5.23
+    volumes:
+      - bb-chroma:/chroma/chroma
+    # Internal only — not published to host by default
+
+  llm:
+    # TODO Phase 1: pin llama.cpp CUDA server image + model mount
+    image: busybox:latest
+    command: ["sleep", "infinity"]
+    profiles: ["stub-llm"]
+    volumes:
+      - ${HOST_DATA_DIR:-../../data}/models:/models:ro
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    # Placeholder until Dockerfile exists — compose may fail until Phase 1 scaffold
+    profiles: ["app"]
+    environment:
+      CHROMA_URL: ${CHROMA_URL:-http://chroma:8000}
+      LLM_URL: ${LLM_URL:-http://llm:8081/v1}
+      DATA_DIR: ${DATA_DIR:-/data}
+    volumes:
+      - ${HOST_DATA_DIR:-../../data}:/data
+    depends_on:
+      - chroma
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    profiles: ["app"]
+    ports:
+      - "${BIG_BRAIN_HOST_PORT:-4100}:80"
+    depends_on:
+      - api
+
+volumes:
+  bb-chroma:

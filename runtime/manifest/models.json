@@ -1,0 +1,13 @@
+{
+  "_comment": "Phase 1 — pin Hugging Face or direct GGUF URLs before first-run download UI",
+  "chat": {
+    "filename": "companion-chat-q8_0.gguf",
+    "suggested_hf_repo": "TBD",
+    "vram_tier_notes": "9B q8 ~10GB+ VRAM; adjust quant for 17GB GPU"
+  },
+  "embed": {
+    "filename": "companion-embed-f16.gguf",
+    "suggested_hf_repo": "TBD",
+    "vram_tier_notes": "Prefer small dedicated embed model to leave room for chat"
+  }
+}
