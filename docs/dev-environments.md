@@ -13,7 +13,7 @@
 | **Repo** | `~/projects/big-brain` — **not** `/mnt/c/...` for `data/models` (slow/large I/O) |
 | **Start** | `docker compose up` from `runtime/compose/` (or root script `npm run docker:up`) |
 | **Browser** | Windows or WSL: `http://localhost:4100` (published API + web) |
-| **GPU** | NVIDIA Container Toolkit in WSL; `llm` service requests GPU |
+| **GPU** | NVIDIA Container Toolkit in WSL; **`llm-chat`** + **`llm-embed`** request GPU |
 
 ```mermaid
 flowchart TB
@@ -54,7 +54,8 @@ See [`../design/docker-stack.md`](../design/docker-stack.md).
 | `api` | Build `apps/api` | Fastify, ingest, chat, health |
 | `web` | Build `apps/web` or nginx static | Vue UI |
 | `chroma` | `chromadb/chroma` | Vectors; volume `bb-chroma` |
-| `llm` | llama.cpp server image + CUDA | Chat + embed OpenAI `/v1` |
+| `llm-chat` | vLLM + CUDA | Chat OpenAI `/v1` |
+| `llm-embed` | vLLM + CUDA | Embeddings OpenAI `/v1` |
 
 **Networking:** API uses `http://chroma:8000`, `http://llm:8081/v1` — not `127.0.0.1` inside containers.
 
@@ -66,12 +67,44 @@ See [`../design/docker-stack.md`](../design/docker-stack.md).
 | `bb-chroma` | Chroma persist |
 | `./data/models` | GGUF files (bind from WSL disk) |
 
-## Dev vs prod compose
+## Daily development — `npm run dev` (locked)
+
+Single command from repo root (dev container):
+
+```bash
+npm run dev
+```
+
+| Piece | Where | Port |
+|-------|--------|------|
+| Chroma + vLLM | Compose + `compose.dev.yml` | `8000`, `8081`, `8082` on localhost |
+| API (Fastify, `tsx watch`) | Host Node | `4101` |
+| Web (Vite HMR) | Host Node | **`5174`** (browser) |
+
+Vite proxies `/api` → `http://127.0.0.1:4101`. **`npm run dev`** does not start Vite until `GET /api/v1/health` succeeds (no proxy `ECONNREFUSED` on first load). Dev UI uses **`5174`** so **`npm run docker:up`** (`:4100`) can run in parallel for smoke checks.
+
+### Local data directory (single source of truth)
+
+| Rule | Detail |
+|------|--------|
+| **Canonical** | Repo root `big-brain/data/` |
+| **Dev API** | `scripts/run-dev-api.mjs` sets `DATA_DIR=./data` resolved via `loadEnv()` to that root — **not** `apps/api/data/` |
+| **Compose** | `HOST_DATA_DIR` → container `/data` (same tree on the host) |
+
+SQLite, blobs, voices, and `companion.json` all live under **`data/`** only. An older dev mistake put the same tree under `apps/api/data/` when the API was run with cwd `apps/api/`. On startup, the API **merges** any leftover legacy tree into canonical `data/` and **deletes** `apps/api/data/`. One-shot: `npm run data:consolidate`.
+
+**Do not** create or commit `apps/api/data/` — it is gitignored and will be removed automatically.
+
+Infra only: `npm run dev:infra` / `npm run dev:infra:down`.
+
+## Prod-like smoke — `npm run docker:up`
+
+Built `api` + nginx `web` images; static UI, no HMR. Use before release checks or when you are not editing UI/API source.
 
 | Profile | Behavior |
 |---------|----------|
-| `docker compose up` | Prod-like: built images, static web |
-| `docker compose -f compose.yml -f compose.dev.yml up` | Bind-mount `apps/*`, hot reload API + Vite via `web` dev service |
+| `npm run docker:up` | Full `--profile app`: chroma, llm, api, web (nginx) |
+| `compose.dev.yml` | Overlay with localhost Chroma/LLM ports for host-run dev |
 | `docker compose --profile train up` | Optional training worker (Linux PyTorch) — see `training-and-fine-tune.md` |
 
 ## Commands (planned)
@@ -93,4 +126,4 @@ Root `package.json` may wrap: `docker:up`, `docker:down`, `docker:logs`.
 
 ## Training on the same stack
 
-Fine-tune runs **inside WSL Docker** (`--profile train`), not on native Windows. Inference stays in the `llm` service. See [`training-and-fine-tune.md`](training-and-fine-tune.md).
+Fine-tune runs **inside WSL Docker** (`--profile train`), not on native Windows. Inference stays in **`llm-chat`** (and **`llm-embed`** for RAG). See [`training-and-fine-tune.md`](training-and-fine-tune.md).

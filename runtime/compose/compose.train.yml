@@ -1,0 +1,57 @@
+# Companion voice LoRA / SFT worker — GPU Linux container only.
+# Does not start with `npm run dev` or `--profile app` alone.
+#
+#   npm run train:build-sft
+#   docker compose -f runtime/compose/compose.yml \
+#     -f runtime/compose/compose.dev.yml \
+#     -f runtime/compose/compose.train.yml \
+#     --profile train run --rm train
+#
+# Mounts repo `data/` at /data. Writes adapter to data/models/lora-companion-voice/
+
+name: big-brain
+
+services:
+  train:
+    profiles: ["train"]
+    gpus: all
+    build:
+      context: ../training
+      dockerfile: Dockerfile
+    working_dir: /train
+    volumes:
+      - ${HOST_DATA_DIR:-../../data}:/data
+    environment:
+      PYTHONUNBUFFERED: "1"
+      HF_HOME: /data/cache/huggingface
+      TRAIN_BASE_MODEL: ${TRAIN_BASE_MODEL:-Qwen/Qwen3-4B-Instruct-2507}
+      TRAIN_JSONL: /data/training/exports/voice-sft-merged.jsonl
+      OUTPUT_DIR: /data/models/lora-companion-voice
+      TRAIN_MAX_STEPS: ${TRAIN_MAX_STEPS:-60}
+      LORA_R: ${LORA_R:-16}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  train-merge:
+    profiles: ["train"]
+    gpus: all
+    build:
+      context: ../training
+      dockerfile: Dockerfile
+    # Override image entrypoint — merge script only (HF_HOME comes from env).
+    # After `npm run train:build-image`, train uses /train/entrypoint.sh; merge keeps this direct invoke for older images.
+    entrypoint: ["python", "/train/merge_voice_lora.py"]
+    working_dir: /train
+    volumes:
+      - ${HOST_DATA_DIR:-../../data}:/data
+    environment:
+      PYTHONUNBUFFERED: "1"
+      HF_HOME: /data/cache/huggingface
+      TRAIN_BASE_MODEL: ${TRAIN_BASE_MODEL:-Qwen/Qwen3-4B-Instruct-2507}
+      LORA_ADAPTER_DIR: /data/models/lora-companion-voice
+      MERGED_OUTPUT_DIR: /data/models/companion-voice-merged

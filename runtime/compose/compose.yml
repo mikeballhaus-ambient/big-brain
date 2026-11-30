@@ -1,7 +1,8 @@
-# Big Brain — full stack (scaffold)
-# Run from WSL2: docker compose -f runtime/compose/compose.yml up --build
+# Big Brain — full stack (Phase 1 scaffold)
+# Run from WSL2: docker compose -f runtime/compose/compose.yml --profile app up
 #
-# Requires: Docker + NVIDIA Container Toolkit for `llm` GPU (see docs/docker-wsl-setup.md)
+# `llm-chat` — vLLM + GPU (manifest chat variant, default Qwen3 Instruct).
+# `llm-embed` — vLLM + GPU (manifest embed model, default nomic-embed-text-v1.5).
 
 name: big-brain
 
@@ -10,37 +11,128 @@ services:
     image: chromadb/chroma:0.5.23
     volumes:
       - bb-chroma:/chroma/chroma
-    # Internal only — not published to host by default
 
-  llm:
-    # TODO Phase 1: pin llama.cpp CUDA server image + model mount
-    image: busybox:latest
-    command: ["sleep", "infinity"]
-    profiles: ["stub-llm"]
+  llm-chat:
+    # RTX 50-series (sm_120): official image needs v0.9.2+ (SM120 in wheels); avoid v0.10.0.
+    image: vllm/vllm-openai:v0.10.2
+    profiles: ["app"]
+    ipc: host
+    command:
+      - --model
+      - ${BB_CHAT_HF_MODEL:-Vishva007/Qwen3-4B-Instruct-2507-W4A16-AutoRound-AWQ}
+      - --served-model-name
+      - ${BB_CHAT_HF_MODEL:-Vishva007/Qwen3-4B-Instruct-2507-W4A16-AutoRound-AWQ}
+      - --quantization
+      - ${BB_VLLM_QUANTIZATION:-awq}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+      - --max-model-len
+      - ${BB_VLLM_MAX_MODEL_LEN:-4096}
+      - --gpu-memory-utilization
+      - ${BB_VLLM_GPU_MEM_UTIL:-0.50}
+      - --max-num-seqs
+      - ${BB_VLLM_MAX_NUM_SEQS:-1}
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - ${BB_VLLM_TOOL_CALL_PARSER:-hermes}
+    environment:
+      HF_HOME: /hf-cache
+      HUGGING_FACE_HUB_CACHE: /hf-cache
+      TMPDIR: /hf-cache/tmp
     volumes:
-      - ${HOST_DATA_DIR:-../../data}/models:/models:ro
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
+      - bb-hf-cache:/hf-cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8081/v1/models"]
+      interval: 15s
+      timeout: 10s
+      retries: 60
+      start_period: 600s
+
+  llm-embed:
+    image: vllm/vllm-openai:v0.10.2
+    profiles: ["app"]
+    ipc: host
+    command:
+      - --model
+      - ${BB_EMBED_HF_MODEL:-nomic-ai/nomic-embed-text-v1.5}
+      - --served-model-name
+      - ${BB_EMBED_HF_MODEL:-nomic-ai/nomic-embed-text-v1.5}
+      - --trust-remote-code
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8082"
+      - --max-model-len
+      - ${BB_VLLM_EMBED_MAX_MODEL_LEN:-2048}
+      - --gpu-memory-utilization
+      - ${BB_VLLM_EMBED_GPU_MEM_UTIL:-0.18}
+      - --max-num-seqs
+      - "4"
+    environment:
+      HF_HOME: /hf-cache
+      HUGGING_FACE_HUB_CACHE: /hf-cache
+      TMPDIR: /hf-cache/tmp
+    volumes:
+      - bb-hf-cache:/hf-cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8082/v1/models"]
+      interval: 15s
+      timeout: 10s
+      retries: 60
+      start_period: 600s
 
   api:
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
-    # Placeholder until Dockerfile exists — compose may fail until Phase 1 scaffold
     profiles: ["app"]
     environment:
       CHROMA_URL: ${CHROMA_URL:-http://chroma:8000}
-      LLM_URL: ${LLM_URL:-http://llm:8081/v1}
+      LLM_URL: ${LLM_URL:-http://llm-chat:8081/v1}
+      EMBED_URL: ${EMBED_URL:-http://llm-embed:8082/v1}
       DATA_DIR: ${DATA_DIR:-/data}
+      PORT: "4100"
+      INFERENCE_ENGINE: vllm
+      ORCHESTRATION_ENABLED: ${ORCHESTRATION_ENABLED:-false}
+      BB_VLLM_MAX_MODEL_LEN: ${BB_VLLM_MAX_MODEL_LEN:-4096}
+      RAG_EMBED_LOCAL: ${RAG_EMBED_LOCAL:-0}
     volumes:
       - ${HOST_DATA_DIR:-../../data}:/data
     depends_on:
-      - chroma
+      chroma:
+        condition: service_started
+      llm-chat:
+        condition: service_healthy
+      llm-embed:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   web:
     build:
@@ -50,7 +142,9 @@ services:
     ports:
       - "${BIG_BRAIN_HOST_PORT:-4100}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   bb-chroma:
+  bb-hf-cache:

@@ -1,0 +1,52 @@
+{
+  "name": "big-brain",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @big-brain/shared && npm run build -w @big-brain/api && npm run build -w @big-brain/web",
+    "dev": "npm run dev:infra && node scripts/wait-dev-infra.mjs && concurrently --kill-others-on-fail -n shared,api,web,seed \"npm run dev -w @big-brain/shared\" \"npm run dev:api:exec\" \"npm run dev:web:exec\" \"node scripts/dev-auto-seed.mjs\"",
+    "dev:api:exec": "node scripts/run-dev-api.mjs",
+    "dev:web:exec": "node scripts/run-dev-web.mjs",
+    "dev:infra": "docker compose -f runtime/compose/compose.yml -f runtime/compose/compose.dev.yml --profile app pull llm-chat llm-embed && node scripts/dev-infra-up.mjs",
+    "dev:infra:down": "docker compose -f runtime/compose/compose.yml -f runtime/compose/compose.dev.yml --profile app stop chroma llm-chat llm-embed",
+    "dev:web": "npm run dev -w @big-brain/web",
+    "docker:up": "docker compose -f runtime/compose/compose.yml --profile app up --build -d",
+    "docker:down": "docker compose -f runtime/compose/compose.yml --profile app down",
+    "docker:logs": "docker compose -f runtime/compose/compose.yml --profile app logs -f",
+    "test:ssrf": "node --import tsx scripts/test-ssrf.mjs",
+    "test:url-parse": "node --import tsx scripts/test-url-html-parse.mjs",
+    "test:pdf-extract": "node --import tsx scripts/test-pdf-extract.mjs",
+    "test:word-extract": "node --import tsx scripts/test-word-extract.mjs",
+    "eval:rag": "node --import tsx scripts/eval-rag-golden.mjs",
+    "fixtures:http": "node scripts/serve-knowledge-fixtures-http.mjs",
+    "fixtures:api": "node scripts/serve-api-fixture.mjs",
+    "fixtures:feed": "node scripts/serve-feed-fixture.mjs",
+    "test:feed-snapshot": "node --import tsx scripts/test-feed-snapshot.mjs",
+    "test:git-snapshot": "node --import tsx scripts/test-git-snapshot.mjs",
+    "test:rag-git": "node --import tsx scripts/test-rag-git-source.mjs",
+    "test:api-snapshot": "node --import tsx scripts/test-api-snapshot.mjs",
+    "seed:fixtures": "node --import tsx scripts/seed-knowledge-fixtures.mjs",
+    "fetch:sample-books": "node --import tsx scripts/fetch-sample-books.mjs",
+    "seed:samples": "node --import tsx scripts/seed-sample-packs.mjs",
+    "dedupe:sources": "node --import tsx scripts/dedupe-duplicate-sources.mjs",
+    "seed:personalities": "node --import tsx scripts/seed-personalities.mjs",
+    "seed:mcp": "node scripts/seed-mcp-default.mjs",
+    "setup:uv": "bash scripts/install-uv.sh",
+    "data:consolidate": "node --import tsx scripts/consolidate-dev-data.mjs",
+    "data:cleanup-orphans": "node --import tsx scripts/cleanup-data-orphans.mjs",
+    "train:build-sft": "node scripts/build-voice-sft.mjs",
+    "train:merge": "node scripts/train-merge.mjs",
+    "train:run": "docker compose -f runtime/compose/compose.yml -f runtime/compose/compose.dev.yml -f runtime/compose/compose.train.yml --profile train run --rm train",
+    "train:build-image": "docker compose -f runtime/compose/compose.yml -f runtime/compose/compose.dev.yml -f runtime/compose/compose.train.yml --profile train build train train-merge"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,5 +1,16 @@
 # Security
 
+## API snapshot headers
+
+- User-supplied header names validated (no CRLF); block hop-by-hop / forbidden names (`Host`, `Cookie`, …).
+- Values stored in `api_config_json` on disk — treat as secrets; no logging in production.
+
+## Git snapshot (GitHub)
+
+- Fetch host allowlist: `github.com`, `api.github.com`, `raw.githubusercontent.com` (SSRF).
+- Optional `Authorization` / PAT via same header rules as API snapshot; stored in `git_config_json` — treat as secrets.
+- Tree walk + raw files; `GIT_SNAPSHOT_MAX_BYTES` caps total fetched text; `maxFiles` and per-file byte cap apply; skips `.env` and common key paths.
+
 ## URL fetch (SSRF)
 
 Before any production use of web fetch:
@@ -8,6 +19,7 @@ Before any production use of web fetch:
 |---------|------|
 | Scheme allowlist | `https:` only (optional `http:` for localhost dev flag) |
 | Blocklist hosts | `localhost`, `127.0.0.1`, `::1`, metadata IPs |
+| Dev allowlist | `URL_FETCH_ALLOWLIST_HOSTS` — hostnames that skip private-IP checks (fixture server only; empty in prod) |
 | DNS rebinding | Resolve hostname; reject private/link-local ranges |
 | Redirects | Cap count; re-validate each hop |
 | Size | Max response bytes (e.g. 5–15 MB) |
@@ -37,3 +49,20 @@ Before any production use of web fetch:
 ## Dependencies
 
 - Keep fetch and HTML parsers patched; no `eval` on fetched scripts
+
+## MCP servers
+
+User-configured MCP runs **only from the API** (see [`../design/mcp-servers.md`](../design/mcp-servers.md)).
+
+| Control | Rule |
+|---------|------|
+| **Stdio transport** | User-supplied command/args; treat as **arbitrary code**; require explicit consent in UI; run with API process privileges (dev container / api container) |
+| **HTTP/SSE transport** | Apply URL fetch SSRF rules (HTTPS, block private/metadata hosts, redirect cap, timeout, max response size) |
+| **Fetch MCP (stdio)** | Runs **outside** API URL-validation; same trust model as other stdio servers — enable only if you accept its outbound fetches; prefer **Acquire URL** for indexed content with SSRF |
+| **Filesystem MCP** | Scope via `--read-only` + allowed directory (`DATA_DIR` preset); still reveals file names and contents under that tree |
+| **SQLite MCP** | Default preset opens `data/db/big-brain.sqlite` (app metadata); `execute` can mutate — keep disabled until you need it |
+| **Secrets** | Env vars and headers in `data/secrets/` or encrypted store—never commit, never log tool payloads at info level |
+| **Tool results** | Truncate before re-injecting into LLM; cap rounds per chat turn |
+| **Concurrency** | Limit active MCP sessions and parallel `call_tool` |
+
+MCP is **not** Cursor’s MCP: Big Brain maintains its own server list for the embedded agent.

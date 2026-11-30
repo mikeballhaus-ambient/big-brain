@@ -5,9 +5,9 @@
 The user always moves through the same **three pillars** (with sub-steps):
 
 ```text
-1. ACQUIRE  → get raw material (file, URL, future: crawl)
+1. ACQUIRE  → get raw material (file, URL; **roadmap:** multi-file **SQLite** + joins, **REST API** — [`../plans/acquire-sources-roadmap.md`](../plans/acquire-sources-roadmap.md))
 2. INGEST   → parse, preview, approve → RAG (Chroma)
-3. TRAIN    → optional behavior tune (export → WSL Docker train → GGUF)
+3. TRAIN    → optional (Configure → Personality; not a Grow wizard step)
          ↘ attach to agent at any time — compound with existing datasets
 ```
 
@@ -67,7 +67,7 @@ flowchart TB
 | Step | Name | User sees | System |
 |------|------|-----------|--------|
 | 1.1 | **Where does this live?** | “Add to existing dataset” vs “New dataset name” | Create dataset row if new |
-| 1.2 | **How do you have it?** | File upload \| URL | Validate size/SSRF |
+| 1.2 | **How do you have it?** | File \| URL \| *(planned)* **Database files** \| **API endpoint** | Multi SQLite uploads; join review; API SSRF |
 | 1.3 | **Fetch / read** | Progress, stats (pages, chars) | Deterministic extract → raw artifact |
 | 1.4 | **Confirm source** | Summary; “Continue to ingest” | Source row `extractStatus: ready` |
 
@@ -124,7 +124,7 @@ Training **never** deletes Chroma data.
 |------|--------|---------|
 | Welcome | — | Explain Acquire → Ingest → optional Train |
 | Runtime ready | — | Docker stack green |
-| Create **Companion** agent | Compound | Empty `datasetIds` |
+| Create **Agent** profile | Compound | Empty `datasetIds` |
 | First **Acquire + Ingest** | 1 + 2 | One dataset attached |
 | Optional **Train** skip | 3 | — |
 | Chat | — | Land in `/chat` |

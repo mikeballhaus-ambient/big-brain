@@ -12,9 +12,9 @@
 | **Grow brain** | Primary UX wizard (`/grow`) through pillars 1–3. |
 | **Parse profile** | Chunking rules (method, overlap, web selectors). |
 | **Ingestion copilot** | LLM suggests parse profile; user approves before index. |
-| **Runtime** | Embedded stack: Docker services `api`, `web`, `chroma`, `llm`. |
+| **Runtime** | Embedded stack: Docker services `api`, `web`, `chroma`, `llm-chat`, `llm-embed`. |
 | **Compound (additive)** | New ingest **appends**; old datasets/sources stay unless deleted. |
 | **Attach** | Add `datasetId` to agent **without removing** other IDs. |
 | **Re-ingest** | Re-chunk one **source**; replaces that source’s vectors only. |
-| **GGUF** | Quantized model file loaded by **llm** container. |
+| **GGUF** | One possible **on-disk weight format** (common with llama.cpp); **not** a Big Brain requirement. |
 | **SFT** | Supervised fine-tuning JSONL (chat format with RAG system blocks). |

@@ -1,0 +1,37 @@
+{
+  "datasetName": "Sample: Big Brain starter",
+  "fileSources": [
+    {
+      "file": "big-brain-overview.md",
+      "goldenIds": ["kb-store", "brain-grow"]
+    },
+    {
+      "file": "ingest-pipeline.md",
+      "goldenIds": ["ingest-path"]
+    },
+    {
+      "file": "companion-attached-knowledge.md",
+      "goldenIds": ["companion-rag"]
+    },
+    {
+      "file": "short-lines-checklist.txt",
+      "goldenIds": ["brain-grow"]
+    },
+    {
+      "file": "plain-release-notes.txt",
+      "goldenIds": ["source-label"]
+    },
+    {
+      "file": "organic-farming-notes.pdf",
+      "goldenIds": []
+    }
+  ],
+  "urlSource": {
+    "pageFile": "http/big-brain-fixture-article.html",
+    "devHttpUrl": "http://127.0.0.1:9080/big-brain-fixture-article.html",
+    "publicHttpsUrlTemplate": "https://cdn.jsdelivr.net/gh/<org>/big-brain@<ref>/fixtures/knowledge/http/big-brain-fixture-article.html",
+    "goldenIds": [],
+    "marker": "FIXTURE-URL-7k2m"
+  },
+  "unsupportedUploads": ["future-types/sample.docx"]
+}

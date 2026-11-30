@@ -1,0 +1,17 @@
+{
+  "attachPackIds": ["big-brain-guide", "sample-library"],
+  "packs": [
+    {
+      "id": "big-brain-guide",
+      "dir": "big-brain-guide",
+      "catalogFile": "catalog.json",
+      "description": "How Big Brain works — Grow, ingest, RAG, runtime, troubleshooting."
+    },
+    {
+      "id": "sample-library",
+      "dir": "sample-library",
+      "catalogFile": "catalog.json",
+      "description": "Two public-domain books in one dataset (multiple sources)."
+    }
+  ]
+}

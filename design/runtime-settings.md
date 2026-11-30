@@ -17,16 +17,18 @@ Replaces the old “Provider / LM Studio URL” screen.
 | Chroma | green/red + collection count (optional) |
 | LLM | green/red + loaded model names |
 
-Actions: **Restart runtime**, **Stop** (dev only)
+Actions: **Start** / **Stop** / **Restart** `llm` (frees GPU when stopped — training is also started from UI). Progress via **WebSocket** ([`runtime-orchestration.md`](runtime-orchestration.md)), not polling.
 
 ### Models
 
 | Control | Purpose |
 |---------|---------|
-| Chat GGUF path | Read-only path + “Open folder” |
-| Embed GGUF path | Read-only path |
-| Download / verify | Check manifest checksums; fetch if missing |
-| GPU layers | Slider; link to VRAM tier doc |
+| **Chat variant** | Cards or radio: **Light / Balanced / Quality** — VRAM hint per variant; maps to manifest ([`../docs/gpu-model-tiers.md`](../docs/gpu-model-tiers.md)) |
+| Active GGUF path | Read-only resolved path + “Open folder” |
+| Embed GGUF path | Read-only path (single embed for all variants) |
+| Download / verify | Fetch missing variant GGUFs; checksum manifest |
+| GPU layers | Slider; link to GPU tier doc |
+| Apply variant | Restart `llm` after change; disable Apply while switching |
 
 ### Advanced (collapsed)
 

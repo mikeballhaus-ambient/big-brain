@@ -9,5 +9,6 @@
 | [screens-and-routes.md](screens-and-routes.md) | Vue routes (`/grow`, `/chat`, …) |
 | [chat-ui.md](chat-ui.md) | Chat + sources panel |
 | [runtime-settings.md](runtime-settings.md) | Docker/LLM status |
+| [runtime-orchestration.md](runtime-orchestration.md) | UI-driven ops, WebSocket events |
 | [docker-stack.md](docker-stack.md) | Compose services |
 | [api-contracts.md](api-contracts.md) | REST/SSE stub |

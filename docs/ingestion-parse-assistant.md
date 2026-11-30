@@ -14,13 +14,14 @@
 | Preview | Worker | First N chunks (no embed) |
 | Commit | Worker | Full chunk + embed + vector upsert |
 
-## File extractors (planned)
+## File extractors
 
-| MIME / ext | Library (candidates) |
-|------------|----------------------|
+| MIME / ext | Library |
+|------------|---------|
 | `.txt`, `.md` | UTF-8 read |
-| `.pdf` | pdf-parse / pdf.js |
+| `.pdf` | pdf-parse |
 | `.docx` | mammoth |
+| `.doc` | word-extractor |
 | `.html` | cheerio + readability |
 | `.csv` | row iterator → table mode |
 

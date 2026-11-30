@@ -35,16 +35,19 @@ Validation: URL format; file size limit message.
 
 Show model **warnings** and **rationale** in a Message component.
 
-### Step 4 — Preview
+### Step 4 — Preview (per source)
 
-- Table: first 10 chunks (truncated body, metadata columns)
-- “Regenerate preview” after edits (no embed)
+- Source list with status: Needs review → Previewed → Approved → Indexed
+- User picks each non-indexed source; **Preview chunks** (table, first 10)
+- Chunk settings per source (suggest + manual overrides)
+- **Bulk (shipped):** **Approve all with defaults** — runs preview API per pending source using default chunking (paragraph / 1200 / 150), marks approved when chunk count &gt; 0. **Approve all & ingest** — same, then explicit batch commit (still user-initiated; not silent index). Failed previews stay unapproved.
+- **Bulk re-ingest (shipped):** Under **Already indexed**, same pair — **Approve all with defaults** / **Approve all & re-ingest** — preview + approve indexed sources, then batch `commit` per source (replaces vectors for each `sourceId`). **Ready to re-ingest** card when every indexed source is approved.
 
-### Step 5 — Approve & ingest
+### Step 5 — Approve (per source) then ingest (dataset)
 
-- Primary button: **Approve & ingest**
-- Creates `IngestJob`; user returns to dataset detail with job progress
-- Secondary: Save draft parse profile without ingest
+- **Approve this source** — locks chunking for that source (no embed yet); advances to next pending source
+- **Ingest all N sources** appears only when every pending source is approved
+- Batch commit runs one job per source; auto-attach dataset to agent after batch
 
 ### Step 6 — Attach to brain (compound)
 

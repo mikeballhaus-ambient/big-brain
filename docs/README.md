@@ -3,14 +3,15 @@
 | Doc | Contents |
 |-----|----------|
 | [vision.md](vision.md) | Product goals, personas, capability phases |
-| [roadmap.md](roadmap.md) | Phase 0–5 summary |
+| [roadmap.md](roadmap.md) | **Active roadmap** — PDF extract (H1), REST API (H2) |
 | [glossary.md](glossary.md) | Terms (agent, dataset, pillars, …) |
 | [architecture.md](architecture.md) | System context, Docker deployment |
 | [compound-knowledge.md](compound-knowledge.md) | Additive datasets, agent union RAG |
 | [data-model.md](data-model.md) | Entities, RuntimeConfig, jobs |
 | [chat-and-rag.md](chat-and-rag.md) | Chat paths, retrieval, streaming |
 | [ingestion-parse-assistant.md](ingestion-parse-assistant.md) | Files, URL fetch, parse assist |
-| [inference-runtime.md](inference-runtime.md) | Embedded llm + chroma in compose |
+| [inference-runtime.md](inference-runtime.md) | Embedded llm-chat + llm-embed + chroma in compose |
+| [devcontainer.md](devcontainer.md) | **Required:** Reopen in Container (Linux dev) |
 | [dev-environments.md](dev-environments.md) | Docker on WSL2 (locked) |
 | [docker-wsl-setup.md](docker-wsl-setup.md) | Windows + GPU prerequisites |
 | [training-and-fine-tune.md](training-and-fine-tune.md) | RAG vs LoRA; train profile |

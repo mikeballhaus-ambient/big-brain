@@ -1,5 +1,6 @@
 # Runtime data (when scaffold exists)
 data/
+apps/api/data/
 node_modules/
 dist/
 .env

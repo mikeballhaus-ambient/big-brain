@@ -1,0 +1,19 @@
+# Dev overlay — publish Chroma + llm-chat + llm-embed on the Docker host for host-run API + Vite (`npm run dev`).
+# Does not start `api` / `web` containers; use: ... up -d chroma llm-chat llm-embed
+#
+#   docker compose -f compose.yml -f compose.dev.yml --profile app up -d chroma llm-chat llm-embed
+#
+# Ports bind 0.0.0.0 (not loopback-only) so the dev container can reach them via BB_DEV_DOCKER_HOST.
+
+services:
+  chroma:
+    ports:
+      - "8000:8000"
+
+  llm-chat:
+    ports:
+      - "8081:8081"
+
+  llm-embed:
+    ports:
+      - "8082:8082"

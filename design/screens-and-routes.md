@@ -3,17 +3,18 @@
 ## App shell
 
 - **Layout:** sidebar nav + main content (PrimeVue `Sidebar` / `Menu`)
-- **Theme:** light/dark toggle (later); Tailwind spacing scale
+- **Theme:** light/dark toggle in app header (PrimeVue Aura + `.bb-dark` on `<html>`); Tailwind spacing scale
+- **Icons:** Font Awesome via global `<FaIcon>`; PrimeVue controls use `#icon` / `#itemicon` slots (not PrimeIcons)
 
 ## Routes (Vue Router)
 
 | Path | Name | Purpose |
 |------|------|---------|
-| `/` | home | Redirect → `/chat` |
-| `/chat` | chat | Agent picker + conversation |
+| `/` | home | Landing — overview and links to main areas |
+| `/chat` | chat | **Single agent** conversation (no persona picker) |
 | `/chat/:sessionId?` | chat-session | Deep link session |
-| `/agents` | agents | List agent profiles |
-| `/agents/:id` | agent-edit | Prompt, datasets, model params |
+| `/agent` | agent | Edit the one agent (system prompt, personality, attached datasets) |
+| `/companion`, `/agents`, `/agents/:id` | — | **Redirect** → `/agent` (API keeps `/api/v1/companion`) |
 | `/datasets` | datasets | List datasets |
 | `/datasets/:id` | dataset-detail | Sources, parse profile, status |
 | `/datasets/:id/sources/new` | source-wizard | File upload or URL |
@@ -24,21 +25,22 @@
 ## Navigation groups
 
 1. **Chat**
-2. **Grow brain** → stepped wizard (`/grow`) — Acquire → Ingest → optional Train
-3. **Configure** → Agents, Datasets (power users)
+2. **Grow brain** → **Acquire** → **Ingest** (pillar stepper on those pages; no separate wizard hub)
+3. **Configure** → **Agent**, **Personality**, Datasets (LoRA / tone; singleton, no picker)
 4. **Settings** → Runtime
 
 | Path | Name | Purpose |
 |------|------|---------|
-| `/grow` | grow-wizard | Main stepped configuration journey |
+| `/grow` | — | Redirect → `/grow/acquire` |
 | `/grow/acquire` | grow-acquire | Pillar 1 |
 | `/grow/ingest/:sourceId?` | grow-ingest | Pillar 2 |
-| `/grow/train` | grow-train | Pillar 3 (optional) |
+| `/personality` | personality | LoRA / tone tuning (Configure → Personality) |
+| `/settings/training`, `/grow/train` | — | Redirect → `/personality` |
 
 ## Empty states
 
 | Screen | Empty state |
 |--------|-------------|
-| Chat | “Create an agent or pick one” |
+| Chat | Agent ready; CTA **Grow brain** if no knowledge indexed yet |
 | Dataset | CTA: Add source (file or URL) |
-| Agent edit | Link to datasets with none attached warning |
+| Agent | Link to datasets if none attached; explain additive growth |

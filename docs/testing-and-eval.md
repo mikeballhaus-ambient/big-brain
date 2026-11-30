@@ -1,6 +1,6 @@
-# Testing and eval (planned)
+# Testing and eval
 
-Not implemented in Phase 0. Define early so Phase 2+ does not bolt on quality as an afterthought.
+Mock knowledge lives in [`fixtures/knowledge/`](../fixtures/knowledge/README.md). Seed with `npm run seed:fixtures` (API + Chroma up; `npm run fixtures:http` for URL source).
 
 ## Unit / integration (Phase 1+)
 
@@ -8,12 +8,12 @@ Not implemented in Phase 0. Define early so Phase 2+ does not bolt on quality as
 |------|--------|
 | API | Vitest + Fastify inject routes |
 | `packages/shared` | Zod schema round-trips |
-| SSRF | Fetch service blocklist tests |
+| SSRF | `npm run test:ssrf` — `scripts/test-ssrf.mjs` |
 | Compound attach | `addDatasetIds` never drops existing IDs |
 
 ## RAG eval (Phase 2+)
 
-Per dataset: small `golden.jsonl` — question, expected `datasetId` / `sourceId` / keyword.
+`npm run eval:rag` — reads `scripts/eval/golden-questions.json`, runs retrieval against companion `datasetIds` (no LLM judge).
 
 | Metric | Purpose |
 |--------|---------|
@@ -34,9 +34,9 @@ curl -f http://localhost:4100/api/v1/health
 ## Manual demo script (portfolio)
 
 1. Start stack; runtime green.
-2. Grow brain: one MD file → ingest → attach.
+2. `npm run fixtures:http` + `npm run seed:fixtures` (or manual uploads from `fixtures/knowledge/`).
 3. Ask question; sources panel shows dataset.
-4. Grow brain: second dataset → attach; question hits both.
+4. `npm run eval:rag` — all golden rows should pass.
 
 ## Non-goals v1
 

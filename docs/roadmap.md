@@ -1,45 +1,60 @@
-# Product roadmap (docs-only)
+# Product roadmap
 
-High-level phases. Implementation tracker: [`../plans/mvp-backlog.md`](../plans/mvp-backlog.md).
+**Active work:** Acquire polish and MCP hardening ([`../plans/mcp-implementation.md`](../plans/mcp-implementation.md)).
 
-## Phase 0 — Design ✅
+**MVP shipped:** chat, RAG, Agent, Personality, Acquire source kinds (file, URL, API, feed, git, SQLite).
 
-Charter, architecture, stepped configuration, Docker/WSL runtime, compound knowledge rules. **No application code.**
+| Doc | Role |
+|-----|------|
+| [`../plans/mvp-backlog.md`](../plans/mvp-backlog.md) | H0–H2 backlog |
+| [`../plans/acquire-sources-roadmap.md`](../plans/acquire-sources-roadmap.md) | Spec |
+| [`../design/acquire-sources.md`](../design/acquire-sources.md) | Types + API |
 
-Exit: [`../plans/phase-0-design.md`](../plans/phase-0-design.md)
+## Shipped (Acquire)
 
-## Phase 1 — Scaffold (next)
+- **Files:** `.txt`, `.md`, `.pdf`, `.doc`, `.docx` (UI tab: **Files**)
+- URL (HTML snapshot), **RSS/Atom feed** snapshot, **GitHub repo** archive snapshot, SQLite per-table extract, **REST API** JSON snapshot (v1)
+- Ingest wizard, RAG, runtime orchestration
 
-- Docker Compose: `api`, `web`, `chroma`, `llm` (stub or real)
-- Vue shell + Fastify health + `/runtime/status`
-- Workspaces + Dockerfiles
-- WSL clone + [`docker-wsl-setup.md`](docker-wsl-setup.md)
+## H2 — REST API snapshot (v1 shipped)
 
-Exit: [`../plans/phase-1-scaffold.md`](../plans/phase-1-scaffold.md)
+- `kind: api` — GET JSON, SSRF-safe fetch, optional request `headers[]`
+- Normalized text artifact → ingest
+- Mock: `npm run fixtures:api` → `http://127.0.0.1:9081/v1/crops`
 
-## Phase 2 — Chat + RAG core
+## H4 — RSS / Atom feed (v1 shipped)
 
-- Agent/dataset CRUD, SQLite
-- Ingest pipeline (deterministic chunk + embed)
-- Multi-dataset retrieval
-- Chat SSE + sources panel
+- `kind: feed` — on-demand snapshot; optional headers; `maxEntries`
+- Mock: `npm run fixtures:feed` → `http://127.0.0.1:9082/ag-updates.rss.xml`
 
-## Phase 3 — Grow brain UX
+## H5 — GitHub repo (v1 shipped)
 
-- `/grow` wizard pillars 1–2 (file + URL)
-- Parse assist + preview + approve
-- Additive attach to agent
-- Onboarding first-run
+- `kind: git` — archive fetch from `github.com` / `codeload.github.com` only; optional headers for private repos
+- `npm run test:git-snapshot`
 
-## Phase 4 — Train pillar + ops
+## H6 — MCP tools
 
-- Export SFT JSONL; `compose --profile train`
-- Runtime model import UI
-- Re-ingest versioning; eval smoke tests
-- `compose.dev.yml` hot reload
+| Item | Status |
+|------|--------|
+| **M1 — Configure & probe** | Shipped — **Configure → Tools & MCP** (`/settings/mcp`); stdio CRUD + Test (`list_tools`) |
+| **M2 — Chat tool loop** | Shipped — enabled stdio servers join chat; SSE tool events + collapsible UI |
+| **M3 — Per-chat toggles** | Shipped — **Tools for this chat** + IndexedDB per tab |
+| **M4 — HTTP MCP + polish** | Shipped — HTTP transport, import JSON, agent default MCP ids |
 
-## Phase 5 — Hardening (future)
+Implementation: [`../plans/mcp-implementation.md`](../plans/mcp-implementation.md)
 
-- Auth / multi-user
-- Shallow crawl
-- THE-LAB module promotion
+## Shipped — split inference (`llm-chat` + `llm-embed`)
+
+- Compose services **`llm-chat`** (8081) and **`llm-embed`** (8082); API `LLM_URL` vs `EMBED_URL`
+- Design: [`../design/embed-runtime.md`](../design/embed-runtime.md)
+
+## Later
+
+- Runtime UI start/stop for `llm-embed`; optional CPU-only embed profile
+- API secrets store, POST methods, richer pagination
+- URL Readability, shallow site crawl (add checkbox to crawl for current URL acquisition), PDF OCR
+- Multi-user auth
+
+## Removed from scope
+
+**SQLite join inference** — not planned; SQLite stays upload → list tables → build ingest text only.

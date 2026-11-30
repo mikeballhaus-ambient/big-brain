@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Regional Ag Updates (fixture)</title>
+    <link>http://127.0.0.1:9082/</link>
+    <description>Mock RSS for Big Brain feed acquire QA. Marker FIXTURE-FEED-7m3k.</description>
+    <item>
+      <title>Cover crop window closes</title>
+      <link>http://127.0.0.1:9082/articles/cover-crop</link>
+      <pubDate>Mon, 02 Mar 2025 12:00:00 GMT</pubDate>
+      <description>Crimson clover under-sow before the September frost window for best establishment.</description>
+    </item>
+    <item>
+      <title>Soil moisture checklist</title>
+      <link>http://127.0.0.1:9082/articles/soil-moisture</link>
+      <pubDate>Fri, 28 Feb 2025 09:30:00 GMT</pubDate>
+      <description>Probe at 6 inches before drilling; avoid compaction when fields are at field capacity.</description>
+    </item>
+    <item>
+      <title>Winter rye termination</title>
+      <link>http://127.0.0.1:9082/articles/winter-rye</link>
+      <pubDate>Wed, 26 Feb 2025 14:15:00 GMT</pubDate>
+      <description>Mow or roll cover before seed set to limit volunteer grain in the cash crop.</description>
+    </item>
+  </channel>
+</rss>

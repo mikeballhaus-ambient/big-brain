@@ -12,4 +12,4 @@ alwaysApply: true
 - No application code ahead of recorded design without updating `docs/` or `design/`.
 - Ingestion copilot: suggest → preview → **user approve** → embed.
 - URL fetch requires SSRF controls in `docs/security.md`.
-- Default stack: **Docker Compose on WSL2** (api, web, chroma, llm) — see `docs/dev-environments.md`.
+- **Dev Containers required** (Reopen in Container); Compose for runtime — `docs/devcontainer.md`, `docs/dev-environments.md`.

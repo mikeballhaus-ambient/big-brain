@@ -1,0 +1,61 @@
+{
+  "name": "Big Brain",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "workspaceFolder": "/workspaces/big-brain",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": false
+    }
+  },
+  "forwardPorts": [
+    "5174:5174",
+    "4100:4100",
+    "4101:4101",
+    8000,
+    8081
+  ],
+  "portsAttributes": {
+    "5174": {
+      "label": "Big Brain Vite dev (HMR)",
+      "onAutoForward": "notify",
+      "requireLocalPort": true,
+      "elevateIfNeeded": true
+    },
+    "4100": {
+      "label": "Big Brain prod-like UI (Compose nginx)",
+      "onAutoForward": "silent"
+    },
+    "4101": {
+      "label": "Big Brain API (host dev)",
+      "onAutoForward": "silent"
+    },
+    "8000": {
+      "label": "Chroma (dev overlay)",
+      "onAutoForward": "silent"
+    },
+    "8081": {
+      "label": "vLLM (dev overlay)",
+      "onAutoForward": "silent"
+    }
+  },
+  "postCreateCommand": "npm install && bash scripts/install-uv.sh",
+  "containerEnv": {
+    "BB_HOST_DATA_DIR": "${localWorkspaceFolder}/data"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "vue.volar",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  },
+  "remoteUser": "node"
+}

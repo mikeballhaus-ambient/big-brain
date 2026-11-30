@@ -1,39 +1,24 @@
-# Training pillar UI (Pillar 3)
+# Personality training UI
 
-Part of [`configuration-journey.md`](configuration-journey.md). **Optional** — reachable from Grow brain step 3 or Agent detail → **Behavior tuning**.
+**Not** part of the Grow wizard (Acquire + Ingest only). **Configure → Personality** (`/personality`). Optional behavior tuning alongside Runtime.
+
+## Client state
+
+Pinia store `useRuntimeStore` (`apps/web/src/stores/runtime.ts`) tracks LLM lifecycle from the runtime WebSocket (`stopping` → `starting` → `loading_weights` → `ready`) and whether the current stop/start was **manual** or **voice_switch** (Agent Save / Personality “Use this voice”). Runtime and other screens use this so a probe failure during an intentional restart shows “Restarting…” rather than an unexplained down state.
+
+**App-wide status:** `AppProcessingFloater` (fixed lower-right on every page) shows registered tasks from `useAppProcessingStore` (Agent save, Personality train/install, etc.) and falls back to runtime LLM progress when no task is registered (e.g. manual Start on Runtime).
 
 ## Screen sections
 
-### Explainer (required)
+### Agent → Chat personality
 
-| Block | Copy intent |
-|-------|-------------|
-| Facts | “New documents are learned through **Ingest (RAG)**.” |
-| Style | “Training changes **how** the model writes, not what’s in Chroma.” |
-| Platform | “Runs in **Docker train profile** on WSL — not in the browser.” |
+Dropdown: **Default model voice** + each **ready** trained personality — updates the system prompt preview locally. **Save** applies `useVoice` / `use-default`, writes instructions, and restarts the LLM when the personality changed; progress uses the same indeterminate bar as Personality train/install (WebSocket runtime phases), without unloading the Agent page. Link to Personality to create more. Legacy system prompt upgrade lives under the **Instructions** tab (system prompt) only. **Instructions** and **Knowledge** are PrimeVue tabs on one card below personality.
 
-### Step 3.2 — Examples
+### Your voices
 
-- Export from selected chat sessions (checkboxes)
-- Or upload / paste curated JSONL
-- Link to format doc (SFT messages with RAG system block)
+- **Create new voice** — named adapter the user trains
+- List with status + **In use** badge
+- Per-voice steps: save chats → prepare → train → install → use
+- **Use default model voice** clears active adapter
 
-### Step 3.3 — Run training
-
-- Show command: `docker compose -f runtime/compose/compose.yml --profile train run train ...`
-- Or **Copy script** button (`scripts/train-export.sh` future)
-- Progress: read log file tail or job status endpoint (Phase 4)
-
-### Step 3.4 — Import GGUF
-
-- File picker → `data/models/` volume path
-- **Restart LLM** service
-- Reminder: **datasets unchanged**
-
-### Step 3.5 — Smoke questions
-
-- 2–3 suggested prompts from attached datasets
-
-## Empty state
-
-“No behavior tuning configured. **Your indexed knowledge is already in use.**”
+Unavailable state: single card + link to Agent. See [`personality-voices.md`](personality-voices.md).

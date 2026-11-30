@@ -8,7 +8,7 @@ A **companion app** where users **chat** with an agent and **configure** compoun
 
 1. Generic chat models don’t know the user’s private or niche documentation.
 2. RAG fails when chunking is wrong; non-technical users can’t tune chunk size and structure alone.
-3. Adding more knowledge over time should **compound** (multiple datasets → one expert agent), not require retraining from scratch.
+3. Adding more knowledge over time should **compound** (multiple datasets → **one** companion brain), not require retraining from scratch or switching personas.
 4. Configuration is always **stepped**: **Acquire → Ingest (RAG) → optional Train** — [`../design/configuration-journey.md`](../design/configuration-journey.md).
 
 ## Personas (v1)
@@ -30,7 +30,7 @@ A **companion app** where users **chat** with an agent and **configure** compoun
 
 - Datasets and sources (upload + single URL)
 - Deterministic extract → chunk → embed → Chroma collection per dataset
-- Agent profile: system prompt + attached `datasetIds[]`
+- Singleton companion profile: system prompt + attached `datasetIds[]` (grows over time)
 - RAG on every turn when datasets attached
 
 ### Phase 3 — Ingestion copilot

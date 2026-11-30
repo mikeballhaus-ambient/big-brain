@@ -4,12 +4,19 @@
 
 | Mode | Retrieval | When |
 |------|-----------|------|
-| **Plain chat** | None | Agent has zero datasets or user toggles RAG off |
-| **RAG chat** | Top-k per attached dataset | Default when `datasetIds.length > 0` |
+| **Plain chat** | None | Agent has zero datasets, chat **Use retrieval** off, or no datasets selected in the chat accordion |
+| **RAG chat** | Top-k per selected dataset | Chat sends explicit `datasetIds` each turn; unchecked datasets are not queried |
+
+After each assistant reply when retrieval was on, Chat shows **Excerpts from:** below the message:
+
+- **Hits present:** dataset names that contributed at least one chunk in the global top-k (not every dataset you checked—only those that scored high enough).
+- **Zero hits:** `no chunks matched (searched …)` so you can tell RAG ran but nothing ranked in.
+- **Retrieval error:** `retrieval failed (searched …)`.
+- **Retrieval off** or no datasets selected: no footer (plain chat).
 
 ## Message assembly
 
-1. **System** — agent `systemPrompt` + grounding rules (only use retrieved excerpts; cite source labels).
+1. **System** — agent `systemPrompt` + conversational grounding rules (`companion-voice.ts`); weave excerpts, avoid robotic citations. Product **how-to** questions (acquire, ingest, PDF, datasets) should get a **numbered checklist** with UI paths, not prose-only answers.
 2. **Context block** — formatted hits (dataset name, source filename/URL, section if present).
 3. **History** — last N turns (configurable window).
 4. **User** — current message.
@@ -18,7 +25,7 @@ Pattern aligns with [`rag-lora-expert-track/shared/rag_prompt.ts`](../../llm-pla
 
 ## Multi-dataset retrieval
 
-**v1 approach:** query each dataset collection with same embedding; merge by score; cap total hits at `ragTopK`.
+**v1 approach:** query each enabled dataset (up to `ragTopK` candidates each) with the same embedding; **merge by score**; keep the single global top-`ragTopK` (no per-dataset quota in the final cut).
 
 **Metadata on each chunk:**
 
@@ -32,10 +39,16 @@ Pattern aligns with [`rag-lora-expert-track/shared/rag_prompt.ts`](../../llm-pla
 - API: `POST /chat/stream` (SSE)
 - Web: render tokens; show **Sources** panel from final `ragHits` payload (or parallel metadata event)
 
+## MCP tools (M2)
+
+When **Tools & MCP** has enabled stdio servers, chat sends `mcpServerIds` + `useTools` with each turn. The API connects, merges tool schemas, runs a capped agent loop against vLLM, and streams `tool_call_start` / `tool_call_done` before the final assistant text.
+
+Per-chat MCP toggles: **Tools for this chat** dropdown (IndexedDB per tab), same pattern as knowledge datasets.
+
 ## LLM calls (embedded)
 
-- **api** → `http://llm:8081/v1` inside compose (see [`inference-runtime.md`](inference-runtime.md))
-- OpenAI-compatible chat + embeddings
+- **api** → `http://llm-chat:8081/v1` (chat) and `http://llm-embed:8082/v1` (embeddings) inside compose (see [`inference-runtime.md`](inference-runtime.md), [`../design/embed-runtime.md`](../design/embed-runtime.md))
+- OpenAI-compatible chat + embeddings (split services)
 - Thinking/reasoning **off** by default for local instruct models (same extras as rag-lora track where applicable)
 - Empty-content retry with higher `max_tokens` when needed
 

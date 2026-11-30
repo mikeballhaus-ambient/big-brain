@@ -1,0 +1,31 @@
+# Overlay when voice training mode is "adapter" — AWQ base + per-voice LoRA (default after Install).
+
+services:
+  llm-chat:
+    volumes:
+      - ${HOST_DATA_DIR:-../../data}:/data
+    command:
+      - --model
+      - ${BB_CHAT_HF_MODEL:-Vishva007/Qwen3-4B-Instruct-2507-W4A16-AutoRound-AWQ}
+      - --served-model-name
+      - ${BB_CHAT_SERVED_NAME:-Vishva007/Qwen3-4B-Instruct-2507-W4A16-AutoRound-AWQ}
+      - --quantization
+      - ${BB_VLLM_QUANTIZATION:-awq}
+      - --enable-lora
+      - --lora-modules
+      - ${BB_VLLM_LORA_MODULE:-voice=/data/models/lora-companion-voice}
+      - --max-lora-rank
+      - "64"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+      - --max-model-len
+      - ${BB_VLLM_MAX_MODEL_LEN:-4096}
+      - --gpu-memory-utilization
+      - ${BB_VLLM_GPU_MEM_UTIL:-0.50}
+      - --max-num-seqs
+      - ${BB_VLLM_MAX_NUM_SEQS:-1}
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - ${BB_VLLM_TOOL_CALL_PARSER:-hermes}

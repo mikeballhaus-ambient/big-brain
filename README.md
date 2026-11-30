@@ -1,73 +1,59 @@
 # Big Brain
 
-**Status:** Phase 0 **design complete** — ready for **Phase 1 scaffold** (no application code yet).
+Chat with your agent and grow its knowledge through **Acquire → Ingest → optional Train** (RAG-first, user-approved ingest).
 
-Personal **domain companion**: chat with an agent whose knowledge **grows additively** via stepped configuration (**Acquire → Ingest → optional Train**). Stack runs **entirely in Docker on WSL2** (embedded Chroma + llama-server).
+## Quick start (dev container)
 
----
+1. Open this repo in Cursor → **Dev Containers: Reopen in Container**
+2. See [`docs/devcontainer.md`](docs/devcontainer.md) and [`docs/docker-wsl-setup.md`](docs/docker-wsl-setup.md)
+3. `cp runtime/compose/.env.example runtime/compose/.env` (first time)
+4. `npm run dev` → UI at **http://localhost:5174** (Vite → API `:4101`)
 
-## New Cursor session (agents)
+Prod-like smoke: `npm run docker:up` → **http://localhost:4100**
 
-**Start here:** [`plans/cursor-session-handoff.md`](plans/cursor-session-handoff.md)
+## Verification checklist (manual)
 
-Full index: [`plans/documentation-map.md`](plans/documentation-map.md)
+| Step | Command / UI |
+|------|----------------|
+| Health | `curl -s http://localhost:5174/api/v1/health` |
+| Runtime | Settings → **Runtime** → **Verify manifest**; Start/Stop LLM |
+| Grow | `/grow` → Acquire (file/URL) → Ingest (suggest → preview → approve) |
+| Attach | Ingest auto-attaches, or **Agent** / dataset detail |
+| RAG chat | `/chat` → ask about ingested content → **Sources** panel |
+| Jobs | Dataset detail → **Ingest jobs** (retry on failure) |
+| Mock knowledge | [`fixtures/knowledge/`](fixtures/knowledge/README.md) — `npm run fixtures:http` + `npm run seed:fixtures` |
+| SSRF tests | `npm run test:ssrf` |
+| RAG eval | `npm run eval:rag` (after attach + ingest) |
 
-**Suggested user prompt for Phase 1:**
+### Data & volumes
 
-> Read `plans/cursor-session-handoff.md` and scaffold Phase 1 per `plans/phase-1-scaffold.md`.
+| Path / volume | Purpose |
+|---------------|---------|
+| `data/db/` | SQLite (datasets, sources, jobs) |
+| `data/blobs/` | Extract artifacts |
+| `data/companion.json` | Attached dataset IDs + prompt |
+| Docker `bb-hf-cache` | HF weights for vLLM (not bind-mount under `/workspaces/…` in dev) |
+| Docker `bb-chroma` | Vectors |
 
----
+Re-ingest sources if vectors were created before the embed fallback (old rows may lack queryable embeddings).
 
-## Open in Cursor (humans)
+### Train (optional)
 
-1. Clone under **WSL2** (`~/projects/big-brain`) — [`docs/docker-wsl-setup.md`](docs/docker-wsl-setup.md)
-2. **Remote - WSL** — workspace root = this folder
-3. Stack (when built): `docker compose -f runtime/compose/compose.yml up`
-4. Browser: `http://localhost:4100`
-5. **Git:** own repo; parent `LLM_Workspace` gitignores this tree
+Grow → **Train** — export chat JSONL, `compose.train.yml` stub, docs in [`docs/training-and-fine-tune.md`](docs/training-and-fine-tune.md).
 
-**Agent rules:** [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) · [`.cursorrules`](.cursorrules)
-
----
-
-## Repo layout
+## Repository layout
 
 | Path | Purpose |
 |------|---------|
 | [`docs/`](docs/README.md) | Product & technical spec |
-| [`design/`](design/README.md) | UX, routes, API shapes |
-| [`plans/`](plans/README.md) | Phases, backlog, **handoff** |
-| [`runtime/`](runtime/README.md) | Compose, manifests (stub) |
-| `apps/` | *(Phase 1)* Vue + API |
-| `packages/` | *(Phase 1)* shared Zod types |
+| [`design/`](design/README.md) | UX, routes, API contracts |
+| [`plans/`](plans/README.md) | Session handoff, backlog, phases |
+| [`apps/`](apps/README.md) | `web` (Vue/Vite), `api` (Fastify) |
+| [`packages/shared/`](packages/README.md) | Zod schemas |
+| [`runtime/`](runtime/README.md) | Docker Compose, vLLM `llm-chat` + `llm-embed`, manifests |
 
----
+## Agents
 
-## North star
+New session: [`plans/cursor-session-handoff.md`](plans/cursor-session-handoff.md) → [`plans/documentation-map.md`](plans/documentation-map.md).
 
-- **Chat** with RAG over **all datasets** attached to an agent (**big brain**).
-- **Grow brain** wizard: get data → index → optionally tune behavior.
-- **Compound rule:** new knowledge **adds**; previous datasets stay unless explicitly removed.
-- **No LM Studio** — embedded **llm** service; training via optional **compose train profile**.
-
----
-
-## Core docs (quick)
-
-| Topic | File |
-|-------|------|
-| Stepped configuration | [`design/configuration-journey.md`](design/configuration-journey.md) |
-| Additive knowledge | [`docs/compound-knowledge.md`](docs/compound-knowledge.md) |
-| Docker / WSL | [`docs/dev-environments.md`](docs/dev-environments.md) |
-| Architecture | [`docs/architecture.md`](docs/architecture.md) |
-| Next build step | [`plans/phase-1-scaffold.md`](plans/phase-1-scaffold.md) |
-| Backlog | [`plans/mvp-backlog.md`](plans/mvp-backlog.md) |
-
----
-
-## Prior art (optional sibling paths)
-
-| Track | Reuse |
-|-------|--------|
-| [`../llm-playground/spikes/rag-lora-expert-track/`](../llm-playground/spikes/rag-lora-expert-track/) | RAG prompts, chunking, Chroma |
-| [`../the-lab/`](../the-lab/) | Production patterns when promoting |
+Rules: [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md)

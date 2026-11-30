@@ -25,15 +25,22 @@
 | [compound-knowledge.md](../docs/compound-knowledge.md) | Additive datasets, agent union RAG |
 | [chat-and-rag.md](../docs/chat-and-rag.md) | Prompt assembly, streaming, multi-dataset |
 | [ingestion-parse-assistant.md](../docs/ingestion-parse-assistant.md) | Extract, LLM suggest, URL fetch |
-| [inference-runtime.md](../docs/inference-runtime.md) | Embedded llm + chroma in compose |
-| [dev-environments.md](../docs/dev-environments.md) | **Docker on WSL2** (locked) |
+| [inference-runtime.md](../docs/inference-runtime.md) | Embedded llm-chat + llm-embed + chroma |
+| [../design/embed-runtime.md](../design/embed-runtime.md) | llm-embed service, EMBED_URL, re-ingest |
+| [gpu-model-tiers.md](../docs/gpu-model-tiers.md) | Chat variants (light/balanced/quality), VRAM tiers |
+| [model-stack.md](../docs/model-stack.md) | Locked chat + embed choices (bigger-brain focus) |
+| [devcontainer.md](../docs/devcontainer.md) | **Dev Containers required** (Reopen in Container) |
+| [dev-environments.md](../docs/dev-environments.md) | Dev loop + Compose on WSL2 |
 | [docker-wsl-setup.md](../docs/docker-wsl-setup.md) | Windows GPU + WSL prerequisites |
 | [training-and-fine-tune.md](../docs/training-and-fine-tune.md) | RAG vs LoRA; train profile |
 | [tech-stack.md](../docs/tech-stack.md) | Vue, Fastify, compose, defaults |
 | [security.md](../docs/security.md) | SSRF, uploads, isolation |
 | [glossary.md](../docs/glossary.md) | Terms |
-| [roadmap.md](../docs/roadmap.md) | Phase 0→4 summary |
-| [testing-and-eval.md](../docs/testing-and-eval.md) | Future eval hooks |
+| [roadmap.md](../docs/roadmap.md) | **Active roadmap** — PDF (H1), REST API (H2); SQLite joins parked |
+| [acquire-sources.md](../design/acquire-sources.md) | Source kinds design stub |
+| [testing-and-eval.md](../docs/testing-and-eval.md) | SSRF smoke + RAG golden eval |
+| [../design/mcp-servers.md](../design/mcp-servers.md) | **Next feature:** user MCP config + chat tool loop |
+| [mcp-implementation.md](mcp-implementation.md) | MCP phases M1–M4 |
 
 ---
 
@@ -50,7 +57,8 @@
 | [chat-ui.md](../design/chat-ui.md) | Chat layout, sources |
 | [runtime-settings.md](../design/runtime-settings.md) | Docker/LLM status UI |
 | [docker-stack.md](../design/docker-stack.md) | Compose services |
-| [api-contracts.md](../design/api-contracts.md) | REST/SSE stub |
+| [api-contracts.md](../design/api-contracts.md) | REST/SSE/WS stub |
+| [runtime-orchestration.md](../design/runtime-orchestration.md) | UI ops supervisor, WebSocket catalog |
 
 ---
 
@@ -60,10 +68,13 @@
 |------|----------|
 | [README.md](README.md) | Plans index |
 | [cursor-session-handoff.md](cursor-session-handoff.md) | **Agent bootstrap** |
+| [verification-runbook.md](verification-runbook.md) | Manual MVP verification checklist |
+| [../fixtures/knowledge/README.md](../fixtures/knowledge/README.md) | Mock datasets for acquire/ingest/RAG QA |
 | [documentation-map.md](documentation-map.md) | This file |
-| [mvp-backlog.md](mvp-backlog.md) | Epics A–G |
-| [phase-0-design.md](phase-0-design.md) | Design phase (complete) |
-| [phase-1-scaffold.md](phase-1-scaffold.md) | **Next work** |
+| [mvp-backlog.md](mvp-backlog.md) | **Acquire backlog (H0–H2)** |
+| [acquire-sources-roadmap.md](acquire-sources-roadmap.md) | Acquire connectors spec |
+| [phase-0-design.md](phase-0-design.md) | Design phase (complete, archive) |
+| [phase-1-scaffold.md](phase-1-scaffold.md) | Scaffold milestone (complete, archive) |
 | [open-decisions.md](open-decisions.md) | Defaults for Phase 1 |
 
 ---

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "kb-store",
+    "question": "Where is knowledge stored in Big Brain?",
+    "expectKeyword": "Chroma",
+    "note": "fixtures/knowledge/big-brain-overview.md"
+  },
+  {
+    "id": "brain-grow",
+    "question": "How does the brain grow?",
+    "expectKeyword": "dataset",
+    "note": "Broad — passes if any attached dataset chunk mentions datasets"
+  },
+  {
+    "id": "companion-rag",
+    "question": "What knowledge sets do you have access to?",
+    "expectKeyword": "",
+    "note": "Requires attached datasets; keyword check skipped when empty — must return ≥1 hit"
+  },
+  {
+    "id": "source-label",
+    "question": "Big Brain",
+    "expectKeyword": "Brain",
+    "note": "fixtures/knowledge/plain-release-notes.txt"
+  },
+  {
+    "id": "ingest-path",
+    "question": "What is the ingest path?",
+    "expectKeyword": "ingest",
+    "note": "fixtures/knowledge/ingest-pipeline.md — pass after npm run seed:fixtures"
+  }
+]

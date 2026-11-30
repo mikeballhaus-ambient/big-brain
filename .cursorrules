@@ -14,7 +14,7 @@ Long-form: `CLAUDE.md`. Shared agent rules: `AGENTS.md`. Session context: `plans
 
 ## Stack (v1 design)
 
-Vue 3 + PrimeVue + Tailwind + Node API in **Docker Compose on WSL2** (`docs/dev-environments.md`, `docs/docker-wsl-setup.md`).
+Vue 3 + PrimeVue + Tailwind + Node API. **Dev Containers required** + Docker Compose runtime (`docs/devcontainer.md`, `docs/dev-environments.md`).
 
 ## When unsure
 

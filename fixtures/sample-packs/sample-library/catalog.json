@@ -1,0 +1,7 @@
+{
+  "datasetName": "Sample library (books)",
+  "fileSources": [
+    { "file": "../../books/a-christmas-carol.txt" },
+    { "file": "../../books/frankenstein.txt" }
+  ]
+}

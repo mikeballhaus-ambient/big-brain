@@ -1,0 +1,20 @@
+{
+  "datasetName": "Big Brain guide",
+  "fileSources": [
+    { "file": "../../knowledge/big-brain-overview.md" },
+    { "file": "../../knowledge/guide/getting-started.md" },
+    { "file": "../../knowledge/guide/navigation-and-screens.md" },
+    { "file": "../../knowledge/guide/acquire-sources.md" },
+    { "file": "../../knowledge/guide/ingest-and-chunking.md" },
+    { "file": "../../knowledge/guide/chat-rag-and-agent.md" },
+    { "file": "../../knowledge/guide/mcp-and-tools.md" },
+    { "file": "../../knowledge/guide/architecture-and-storage.md" },
+    { "file": "../../knowledge/guide/runtime-and-models.md" },
+    { "file": "../../knowledge/guide/personality-and-train.md" },
+    { "file": "../../knowledge/guide/security-and-legal.md" },
+    { "file": "../../knowledge/guide/faq-and-glossary.md" },
+    { "file": "../../knowledge/companion-attached-knowledge.md" },
+    { "file": "../../knowledge/troubleshooting.md" },
+    { "file": "../../knowledge/short-lines-checklist.txt" }
+  ]
+}

@@ -2,7 +2,7 @@
 
 **Purpose:** Bootstrap a **new chat** when Cursor workspace root is **`big-brain/`**.
 
-**Last updated:** November 2026 · **Phase 0 design complete** → next: **Phase 1 scaffold**
+**Last updated:** November 2026 · **MVP slice:** Grow (Acquire/Ingest/Train stub), RAG chat, Companion profile, ingest jobs · See [`verification-runbook.md`](verification-runbook.md)
 
 **Full doc index:** [`documentation-map.md`](documentation-map.md)
 
@@ -10,7 +10,24 @@
 
 ## One-line pitch
 
-**Big Brain** — companion chat app whose knowledge **grows additively** via stepped config: **Acquire → Ingest (RAG) → optional Train**, running as **Docker Compose on WSL2** with embedded **Chroma + llama-server**.
+**Big Brain** — companion chat app whose knowledge **grows additively** via stepped config: **Acquire → Ingest (RAG) → optional Train**. **Dev Container** (required) + **Docker Compose** runtime (**Chroma + `llm-chat` + `llm-embed`** — vLLM OpenAI API).
+
+---
+
+## Developer workspace (verified)
+
+| Item | Value |
+|------|--------|
+| **How to open** | WSL folder → **Dev Containers: Reopen in Container** — [`../docs/devcontainer.md`](../docs/devcontainer.md) |
+| **Canonical clone** | `~/projects/big-brain` on Ubuntu WSL (`/home/mikeb/projects/big-brain`) |
+| **Do not use for daily work** | Duplicate under `C:\Users\...\LLM_Workspace\big-brain` (stale risk) |
+| **Stack up** | `npm run docker:up` inside dev container |
+| **Smoke test** | `curl -s http://localhost:4100/api/v1/runtime/status` → `overall: "running"` |
+| **UI (dev)** | `npm run dev` → http://localhost:5174 (Vite proxy → API :4101) |
+| **Local data** | Repo root `data/` only (`DATA_DIR`); obsolete `apps/api/data/` auto-merged + removed on API start — [`../docs/dev-environments.md`](../docs/dev-environments.md) |
+| **UI (compose)** | http://localhost:4100 from Windows; dark mode toggle in header |
+
+**Dev container base image:** `mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm` (not `2-22-bookworm`).
 
 ---
 
@@ -18,12 +35,12 @@
 
 1. This file (locked decisions + what is **not** built)
 2. [`../docs/vision.md`](../docs/vision.md)
-3. [`../design/configuration-journey.md`](../design/configuration-journey.md)
-4. [`../docs/compound-knowledge.md`](../docs/compound-knowledge.md)
-5. [`phase-1-scaffold.md`](phase-1-scaffold.md) — **start implementation here**
-6. [`mvp-backlog.md`](mvp-backlog.md)
+3. [`../docs/devcontainer.md`](../docs/devcontainer.md) — assume user is **in** dev container
+4. [`../design/configuration-journey.md`](../design/configuration-journey.md)
+5. [`mvp-backlog.md`](mvp-backlog.md) — **Acquire backlog (H0–H2)**; summary [`../docs/roadmap.md`](../docs/roadmap.md)
+6. [`phase-1-scaffold.md`](phase-1-scaffold.md) — what Phase 1 delivered (checklist done)
 
-Deep dives when touching an area: [`documentation-map.md`](documentation-map.md).
+Deep dives: [`documentation-map.md`](documentation-map.md).
 
 ---
 
@@ -31,10 +48,13 @@ Deep dives when touching an area: [`documentation-map.md`](documentation-map.md)
 
 | Area | Decision |
 |------|----------|
-| **Deployment** | Entire stack in **Docker Compose on WSL2**; browser `localhost:4100` |
-| **LLM** | **`llm` service** — llama.cpp server, GGUF in `data/models/`; **no LM Studio** in product path |
+| **Development** | **Dev Containers** — **Reopen in Container**; Linux npm/tests; see `docs/devcontainer.md` |
+| **Deployment** | Product stack in **Docker Compose** (`--profile app`); browser `localhost:4100` |
+| **LLM** | **`llm-chat`** + **`llm-embed`** — vLLM OpenAI `/v1` on compose network; weights HF / LoRA under `data/` + `bb-hf-cache`; **no LM Studio** |
 | **Vectors** | **Chroma** container + volume |
-| **Knowledge** | **RAG only** for facts; datasets compound on agent |
+| **Knowledge** | **RAG only** for facts; datasets compound on **one Companion** (no persona picker in UI) |
+| **Chat base model** | **Qwen3 Instruct**, 3 VRAM tiers; **text + RAG** focus — no vision/image gen v1 ([`docs/model-stack.md`](../docs/model-stack.md)) |
+| **Operations** | **UI-only** load/unload/train/ingest; API + Docker; **WebSocket** live status ([`design/runtime-orchestration.md`](../design/runtime-orchestration.md)) |
 | **Config UX** | Stepped **Grow brain** — Acquire → Ingest → optional Train |
 | **Additive rule** | New data **appends**; use `addDatasetIds`; no silent replace |
 | **Ingest** | Model may **suggest** parse profile; user **must approve** before embed |
@@ -43,9 +63,9 @@ Deep dives when touching an area: [`documentation-map.md`](documentation-map.md)
 | **UI** | Vue 3 + PrimeVue + Tailwind; **not** Gradio for product |
 | **API** | Node **Fastify** + Zod |
 | **Git** | Own repo; parent `LLM_Workspace` gitignores `big-brain/` |
-| **Repo path** | Prefer `~/projects/big-brain` in WSL (not `/mnt/c` for models) |
+| **Repo path** | **One** clone; WSL ext4 before Reopen in Container |
 
-Defaults table: [`open-decisions.md`](open-decisions.md) (all rows have defaults for Phase 1).
+Defaults: [`open-decisions.md`](open-decisions.md).
 
 ---
 
@@ -64,34 +84,62 @@ Chat (/chat)     — RAG over all agent.datasetIds
 
 ## Architecture snapshot
 
-- **Browser** → `web` / `api` (port 4100)
-- **api** → `http://chroma:8000`, `http://llm:8081/v1` (Docker DNS)
-- **Persistence:** SQLite + blobs + Chroma volume + GGUF bind-mount
+- **Browser** → `web` → proxies `/api` → `api` (port 4100 on host)
+- **api** → `http://chroma:8000`, `http://llm-chat:8081/v1`, `http://llm-embed:8082/v1` (Docker DNS)
+- **Persistence:** `data/` bind-mount (SQLite, blobs, models) + `bb-chroma` volume
 
 Diagrams: [`../docs/architecture.md`](../docs/architecture.md), [`../design/docker-stack.md`](../design/docker-stack.md)
 
 ---
 
-## Repository state (Phase 0)
+## Repository state (November 2026)
 
-| Exists | Missing (Phase 1) |
-|--------|-------------------|
-| `docs/`, `design/`, `plans/` | `package.json`, `apps/*` source |
-| `runtime/compose/compose.yml` stub | Dockerfiles, real `llm` image |
-| `AGENTS.md`, `.cursorrules`, handoff | OpenAPI, CI |
+### Built (Phase 1 initial)
 
-**Do not** implement features ahead of docs without updating `docs/` or `design/`.
+| Area | Notes |
+|------|--------|
+| Monorepo | Root `package.json`, workspaces, `docker:up` / `down` / `logs` |
+| `apps/api` | Fastify — runtime routes + `POST /api/v1/chat/stream` (SSE → **llm-chat** completions) |
+| `apps/web` | Vue shell + **`/chat`** (`ChatView`) — Companion thread, streaming send; Runtime settings |
+| `packages/shared` | Zod runtime types + `ChatStreamRequest` / events; `DEFAULT_COMPANION` system prompt |
+| `runtime/compose` | chroma + **vLLM `llm-chat` + `llm-embed`** + api + web (`--profile app`) |
+| `.devcontainer/` | Node 22 + docker-outside-of-docker |
+
+### MVP shipped (verify with runbook)
+
+| Area | Notes |
+|------|--------|
+| Grow B0–B5, B4 brain summary | `/grow`, Companion, parse assist |
+| Datasets, sources, URL SSRF | SQLite + `npm run test:ssrf` |
+| Ingest + jobs + WS `ingest.*` | Approve, dataset jobs, retry |
+| RAG chat + sources panel | **`llm-embed`** (nomic); `RAG_EMBED_LOCAL=1` fallback |
+| Runtime | Start/stop **llm-chat**, embed health in status, **Verify manifest** |
+| Train stub | `compose.train.yml`, export JSONL |
+| `npm run eval:rag` | Golden retrieval script |
+
+### Next product work
+
+**Acquire connectors** — **H1 PDF extract**, then **H2 REST API** (SQLite join inference **parked**): [`../docs/roadmap.md`](../docs/roadmap.md), [`mvp-backlog.md`](mvp-backlog.md), [`acquire-sources-roadmap.md`](acquire-sources-roadmap.md).
+
+Everything else from the original MVP backlog is **shipped or parked** unless you explicitly reopen it in chat.
+
+**Do not** implement behavior without updating `docs/` or `design/` when it changes product rules.
 
 ---
 
-## Phase 1 entry (user trigger)
+## Commands (dev container, repo root)
 
-User says **“scaffold phase 1”** → follow [`phase-1-scaffold.md`](phase-1-scaffold.md):
-
-- npm workspaces under `big-brain/`
-- `apps/api/Dockerfile`, `apps/web/Dockerfile`
-- Compose `--profile app up --build`
-- `GET /api/v1/runtime/status`
+```bash
+npm run dev                      # daily: chroma + llm-chat + llm-embed + Vite :5174 + API :4101 (HMR)
+npm run docker:up                # prod-like smoke (stop dev first)
+npm run docker:down
+npm run docker:logs
+npm run build
+npm run test:ssrf
+npm run eval:rag
+curl -s http://localhost:5174/api/v1/runtime/status   # dev (Vite proxy)
+curl -s http://localhost:4100/api/v1/runtime/status   # prod-like (nginx)
+```
 
 **Do not** run npm from `LLM_Workspace/` parent root.
 
@@ -106,23 +154,21 @@ If `LLM_Workspace` parent exists on disk:
 | `llm-playground/spikes/rag-lora-expert-track/` | RAG prompt shape, chunk metadata, Chroma HTTP |
 | `the-lab/` | Provider patterns when promoting later |
 
-Spike used **LM Studio**; Big Brain uses **embedded llm container** instead.
+Spike used **LM Studio**; Big Brain uses **embedded llm-chat + llm-embed** instead.
 
 ---
 
-## Open items (minor, not blocking Phase 1)
+## Open items (minor)
 
 | Item | Default |
 |------|---------|
 | Product display name | “Big Brain”; default agent **Companion** |
 | Git remote | User adds when ready |
-| PDF in first file ingest | MD/TXT first; PDF in Epic D |
-
 ---
 
 ## Suggested first message in new chat
 
-> Read `plans/cursor-session-handoff.md` and `plans/phase-1-scaffold.md`, then scaffold Phase 1 Docker + Vue + Fastify per docs.
+> Read `plans/cursor-session-handoff.md` and `docs/roadmap.md`. I'm in the dev container. Start Acquire backlog **H1 (PDF)** from `plans/mvp-backlog.md`.
 
 ---
 

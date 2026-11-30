@@ -1,6 +1,6 @@
 # Data model (logical)
 
-> Types below are **design stubs** — not implemented. IDs are UUID strings unless noted.
+> IDs are UUID strings unless noted. **Implemented (v1 slice):** `Dataset`, `Source`, ingest jobs in SQLite; **Companion** `datasetIds` in `data/companion.json` — see `apps/api/src/db/` and `companion-store.ts`.
 
 ## Entity diagram
 
@@ -29,8 +29,11 @@ Persisted user tweaks; **defaults** come from `.env` + supervisor.
 
 | Field | Notes |
 |-------|-------|
-| `chatGgufPath` | Under `data/models/` |
-| `embedGgufPath` | Separate embed GGUF |
+| `chatModelVariantId` | `light` \| `balanced` \| `quality` — resolves manifest ([`gpu-model-tiers.md`](gpu-model-tiers.md)) |
+| `chatModelPath` | Resolved on-disk path or mount id (display; engine-specific) |
+| `embedModelPath` | Separate embed weights (one embed model for all chat variants) |
+
+> **Schema drift:** `packages/shared` may still name fields `chatGgufPath` / `embedGgufPath` until Runtime (A2); semantics are **engine-agnostic paths**, not “must be GGUF.”
 | `llmNGpuLayers` | CUDA offload |
 | `chatMaxTokens` | |
 | `embeddingMaxChars` | Safety cap per chunk |
@@ -40,6 +43,8 @@ Persisted user tweaks; **defaults** come from `.env` + supervisor.
 Internal (not user-edited in v1): `chromaUrl`, `llmUrl` → localhost ports from supervisor.
 
 ## AgentProfile
+
+**v1 product:** One logical companion (`companion` id or similar). The UI has **no** multi-agent picker; users grow knowledge via datasets. API shape stays `AgentProfile` for RAG + prompts.
 
 | Field | Notes |
 |-------|-------|
@@ -63,11 +68,14 @@ Internal (not user-edited in v1): `chromaUrl`, `llmUrl` → localhost ports from
 ## Source
 
 ```ts
-// Design stub — TypeScript-shaped for clarity
-type Source =
-  | { kind: "file"; filename: string; mime: string; storageKey: string; bytes: number }
-  | { kind: "url"; url: string; fetchedAt?: string; finalUrl?: string; etag?: string };
+// Implemented: packages/shared SourceSchema — kind file | url | sqlite
 ```
+
+| `kind` | Storage | Extract |
+|--------|---------|---------|
+| `file` | `data/blobs/sources/{id}/extract.txt` (`.txt`/`.md` immediate; `.pdf`/`.doc`/`.docx` raw + extract) | `ready` when extract succeeds |
+| `url` | same as file extract path | immediate `ready` on fetch |
+| `sqlite` | `data/blobs/sources/{id}/database.sqlite` (or `.db`) + `sqlite_schema_json` on row | `pending` until per-table build-ingest-text; join inference **parked** |
 
 | Field | Notes |
 |-------|-------|
@@ -104,6 +112,10 @@ type Source =
 | `agentProfileId` | |
 | `messages[]` | role, content, `createdAt` |
 | `ragHits?` | Optional debug attachment on assistant turns |
+
+**v1 UI:** sessions persist in the **browser** via **Dexie** (`BigBrainChat` IndexedDB) — tabs + deep link `/chat/:sessionId`. API session CRUD is backlog until server sync is needed.
+
+**Implemented (v1 slice):** `Dataset` + `Source` rows in SQLite; `IngestJob` (`queued` \| `running` \| `done` \| `failed`, `error_message`, `stats_chunks`); raw extract under `data/blobs/sources/{id}/extract.txt`; URL fetch via `docs/security.md` SSRF rules.
 
 ## Storage mapping (TBD in scaffold)
 

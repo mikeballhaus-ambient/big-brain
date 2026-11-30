@@ -1,6 +1,6 @@
 # Docker stack design
 
-**Locked:** Full product runs under **Docker Compose** on **WSL2**.
+**Locked:** Full product **runtime** runs under **Docker Compose** on **WSL2**. Product **development** is in the dev container — [`../docs/devcontainer.md`](../docs/devcontainer.md).
 
 ## Service topology
 
@@ -13,12 +13,14 @@ flowchart LR
     web[web]
     api[api]
     chroma[chroma]
-    llm[llm]
+    llmChat[llm-chat]
+    llmEmbed[llm-embed]
   end
   P4100 --> web
   web --> api
   api --> chroma
-  api --> llm
+  api --> llmChat
+  api --> llmEmbed
 ```
 
 ## Services
@@ -27,15 +29,15 @@ flowchart LR
 
 - **Build:** `apps/api/Dockerfile`
 - **Exposes:** `4100` (or only `web` publishes; api internal in prod)
-- **Env:** `CHROMA_URL=http://chroma:8000`, `LLM_URL=http://llm:8081/v1`, `DATA_DIR=/data`
+- **Env:** `CHROMA_URL`, `LLM_URL` → `llm-chat`, `EMBED_URL` → `llm-embed`, `DATA_DIR=/data`
 - **Volumes:** `/data` (sqlite, blobs)
-- **Depends_on:** chroma, llm (with healthcheck)
+- **Depends_on:** chroma, `llm-chat`, `llm-embed` (healthchecks)
 
 ### `web`
 
-- **Dev:** Node + Vite, proxy `/api` → `api:4100`
+- **Dev (`npm run dev`):** Vite on host `:5174`, proxy `/api` → host API `:4101`
 - **Prod:** nginx serving `dist/` + proxy API
-- **Publishes:** `4100:80` or `4100:5173` (dev)
+- **Publishes (prod):** `4100:80`
 
 ### `chroma`
 
@@ -43,13 +45,18 @@ flowchart LR
 - **Volume:** `bb-chroma:/chroma/chroma`
 - **Internal:** `8000`
 
-### `llm`
+### `llm-chat`
 
-- **Image:** llama.cpp CUDA server build (pin in compose comments)
-- **Command:** load chat + embed GGUF from `/models`
-- **Volumes:** `./data/models:/models:ro`
-- **Deploy:** `resources.reservations.devices` NVIDIA GPU
-- **Internal:** `8081` OpenAI API
+- **Image:** `vllm/vllm-openai` — manifest chat variant (Qwen3 Instruct default)
+- **GPU:** primary VRAM consumer (`BB_VLLM_GPU_MEM_UTIL`)
+- **Internal:** `8081` — chat + tools only
+
+### `llm-embed`
+
+- **Image:** `vllm/vllm-openai` — manifest embed model (nomic default)
+- **GPU:** small slice (`BB_VLLM_EMBED_GPU_MEM_UTIL`)
+- **Internal:** `8082` — `/v1/embeddings` only  
+See [`embed-runtime.md`](embed-runtime.md).
 
 ### `train` (profile `train`, optional)
 
@@ -63,7 +70,7 @@ flowchart LR
 | Service | Probe |
 |---------|--------|
 | chroma | `GET /api/v1/heartbeat` |
-| llm | `GET /v1/models` |
+| llm-chat, llm-embed | `GET /v1/models` |
 | api | `GET /api/v1/runtime/status` |
 
 ## Security (containers)

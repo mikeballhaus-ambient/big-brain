@@ -8,7 +8,7 @@ A **companion application**: users **chat** with an agent and **configure** doma
 
 **Not** the LLM_Workspace meta root. **Not** THE-LAB unless explicitly promoting modules.
 
-**Embedded product:** **Docker Compose on WSL2** — `api`, `web`, `chroma`, `llm` services; browser on Windows at `localhost:4100`. Not LM Studio. See [`docs/dev-environments.md`](docs/dev-environments.md).
+**Embedded product:** **Docker Compose** (`api`, `web`, `chroma`, `llm-chat`, `llm-embed`); browser at `localhost:4100`. **Development:** **Dev Containers** (Reopen in Container) for Linux npm/tests. Not LM Studio. See [`docs/devcontainer.md`](docs/devcontainer.md).
 
 ## Session bootstrap
 

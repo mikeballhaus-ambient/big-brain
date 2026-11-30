@@ -1,11 +1,10 @@
-# Runtime assets (placeholder)
+# Runtime assets
 
-**Phase 1+:** supervisor scripts, llama-server binaries, model manifest, optional Docker Compose.
-
-| Planned path | Purpose |
-|--------------|---------|
-| `manifest/models.json` | Pinned HF URLs, GGUF names, VRAM tiers |
-| `compose/compose.yml` | **Primary** — full stack on WSL2 Docker |
-| `bin/` | Platform `llama-server` (gitignored; downloaded by setup script) |
+| Path | Purpose |
+|------|---------|
+| `manifest/models.json` | HF model ids, VRAM tiers, embed target |
+| `compose/compose.yml` | **Chroma + `llm-chat` + `llm-embed` + api + web** |
+| `compose/compose.dev.yml` | Publish Chroma/LLM ports for `npm run dev` |
+| `data/hf-cache/` | Hugging Face weights (bind-mount for vLLM) |
 
 Design: [`docs/inference-runtime.md`](../docs/inference-runtime.md).

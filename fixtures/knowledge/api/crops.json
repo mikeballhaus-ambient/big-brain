@@ -1,0 +1,27 @@
+{
+  "title": "Regional crop reference snapshot",
+  "updated": "2025-03-01",
+  "marker": "FIXTURE-API-8k2m",
+  "items": [
+    {
+      "crop": "winter rye",
+      "season": "fall-planted",
+      "notes": "Overwinter cover; mow before seed set"
+    },
+    {
+      "crop": "crimson clover",
+      "season": "late-summer",
+      "notes": "Under-sow before September frost window"
+    },
+    {
+      "crop": "field peas",
+      "season": "spring",
+      "notes": "Nitrogen bump before heavy-feeding tomatoes"
+    },
+    {
+      "crop": "buckwheat",
+      "season": "summer",
+      "notes": "Quick 45-day gap crop between successions"
+    }
+  ]
+}

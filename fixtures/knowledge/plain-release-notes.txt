@@ -1,0 +1,6 @@
+Big Brain mock release notes (plain text fixture).
+
+Version 0.1.0 — companion chat, Grow pillars, user-approved ingest, Chroma vectors via REST.
+Use the Knowledge fixtures dataset for manual QA and npm run eval:rag after seed:fixtures.
+
+Fixture id: FIXTURE-TXT-05

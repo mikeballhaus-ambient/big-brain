@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Regional Ag Updates Atom (fixture)</title>
+  <link href="http://127.0.0.1:9082/"/>
+  <updated>2025-03-02T12:00:00Z</updated>
+  <id>urn:big-brain:fixture-feed-atom</id>
+  <entry>
+    <title>Atom marker entry FIXTURE-FEED-7m3k</title>
+    <link href="http://127.0.0.1:9082/articles/atom-marker"/>
+    <id>urn:big-brain:fixture:entry-1</id>
+    <updated>2025-03-02T12:00:00Z</updated>
+    <summary>Pea–oat mix after small-grain harvest adds nitrogen for the following row crop.</summary>
+  </entry>
+</feed>

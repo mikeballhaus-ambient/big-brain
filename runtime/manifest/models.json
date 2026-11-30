@@ -1,13 +1,49 @@
 {
-  "_comment": "Phase 1 — pin Hugging Face or direct GGUF URLs before first-run download UI",
-  "chat": {
-    "filename": "companion-chat-q8_0.gguf",
-    "suggested_hf_repo": "TBD",
-    "vram_tier_notes": "9B q8 ~10GB+ VRAM; adjust quant for 17GB GPU"
-  },
+  "schemaVersion": 2,
+  "_comment": "Bigger-brain stack: text chat + RAG embed. Weight layout follows vLLM/HF unless engine changes.",
+  "family": "Qwen3-Instruct",
+  "inferenceEngine": "vllm",
+  "defaultChatVariantId": "light",
+  "chatVariants": [
+    {
+      "id": "light",
+      "label": "Light",
+      "tagline": "Low VRAM — fast companion chat",
+      "minVramGb": 4,
+      "recommendedVramGb": 6,
+      "hfModelId": "Vishva007/Qwen3-4B-Instruct-2507-W4A16-AutoRound-AWQ",
+      "llmModelId": "Vishva007/Qwen3-4B-Instruct-2507-W4A16-AutoRound-AWQ",
+      "quantization": "awq",
+      "enableThinking": false,
+      "_note": "W4A16 AutoRound AWQ of Instruct-2507; bf16 fallback Qwen/Qwen3-4B-Instruct-2507 (omit --quantization)"
+    },
+    {
+      "id": "balanced",
+      "label": "Balanced",
+      "tagline": "Default — strong chat for RAG answers",
+      "minVramGb": 10,
+      "recommendedVramGb": 12,
+      "hfModelId": "Qwen/Qwen3-8B",
+      "llmModelId": "Qwen/Qwen3-8B",
+      "enableThinking": false,
+      "_note": "Serve with non-thinking / chat template per Qwen3 vLLM docs"
+    },
+    {
+      "id": "quality",
+      "label": "Quality",
+      "tagline": "16 GB class — best local chat",
+      "minVramGb": 14,
+      "recommendedVramGb": 16,
+      "hfModelId": "Qwen/Qwen3-8B",
+      "llmModelId": "Qwen/Qwen3-8B",
+      "quantization": "fp8_or_bf16",
+      "enableThinking": false
+    }
+  ],
   "embed": {
-    "filename": "companion-embed-f16.gguf",
-    "suggested_hf_repo": "TBD",
-    "vram_tier_notes": "Prefer small dedicated embed model to leave room for chat"
+    "hfModelId": "nomic-ai/nomic-embed-text-v1.5",
+    "llmModelId": "nomic-ai/nomic-embed-text-v1.5",
+    "dimensions": 768,
+    "_note": "Served by compose `llm-embed` (:8082). Set RAG_EMBED_LOCAL=1 to force CPU MiniLM (384) in the API process for dev without GPU embed."
   }
 }

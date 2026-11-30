@@ -1,0 +1,27 @@
+# Overlay when voice training mode is "merged" — load merged HF snapshot from data volume.
+# API passes this file when restarting llm-chat via orchestration.
+
+services:
+  llm-chat:
+    volumes:
+      - ${HOST_DATA_DIR:-../../data}:/data
+    command:
+      - --model
+      - /data/${BB_VOICE_MERGED_REL:-models/companion-voice-merged}
+      - --served-model-name
+      - ${BB_CHAT_SERVED_NAME:-Vishva007/Qwen3-4B-Instruct-2507-W4A16-AutoRound-AWQ}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+      - --max-model-len
+      - ${BB_VLLM_VOICE_MAX_MODEL_LEN:-2048}
+      - --gpu-memory-utilization
+      - ${BB_VLLM_VOICE_GPU_MEM_UTIL:-0.92}
+      - --max-num-seqs
+      - ${BB_VLLM_MAX_NUM_SEQS:-1}
+      - --dtype
+      - auto
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - ${BB_VLLM_TOOL_CALL_PARSER:-hermes}

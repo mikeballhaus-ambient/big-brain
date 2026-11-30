@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "tailwindcss-primeui";
+
+@custom-variant dark (&:where(.bb-dark, .bb-dark *));
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+html {
+  color-scheme: light;
+}
+
+html.bb-dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply m-0 bg-surface-50 text-color;
+}
+
+html.bb-dark body {
+  @apply bg-surface-950 text-surface-100;
+}
+
+/* —— Sidebar PanelMenu —— */
+.bb-panelmenu.p-panelmenu,
+.bb-panelmenu .p-panelmenu {
+  @apply gap-1.5;
+}
+
+/* Prime panel chrome adds padding under the header — use header border only */
+.bb-panelmenu .p-panelmenu-panel {
+  @apply border-0 bg-transparent p-0;
+}
+
+.bb-panelmenu .p-panelmenu-header {
+  @apply m-0 overflow-hidden rounded-border border border-surface bg-surface-0;
+}
+
+.bb-panelmenu .p-panelmenu-header-link {
+  @apply flex w-full items-center gap-2 px-3 py-2.5 text-color no-underline;
+}
+
+.bb-panelmenu .p-panelmenu-header-label {
+  @apply flex-1 font-medium text-color;
+}
+
+.bb-panelmenu .p-panelmenu-item-link {
+  @apply text-muted-color;
+}
+
+.bb-panelmenu .p-panelmenu-item-link:hover {
+  @apply bg-emphasis text-color;
+}
+
+.bb-panelmenu .bb-menu-fa-icon {
+  @apply shrink-0 text-current;
+}
+
+/* Dark: explicit contrast (do not rely on surface.0 — stays #fff in Aura dark) */
+html.bb-dark .bb-panelmenu .p-panelmenu-header {
+  @apply border-surface-600 bg-surface-800;
+}
+
+html.bb-dark .bb-panelmenu .p-panelmenu-header-content:hover {
+  @apply bg-surface-700;
+}
+
+html.bb-dark .bb-panelmenu .p-panelmenu-header-link,
+html.bb-dark .bb-panelmenu .p-panelmenu-header-label {
+  color: var(--p-surface-100);
+}
+
+html.bb-dark .bb-panelmenu .p-panelmenu-item-link {
+  color: var(--p-surface-200);
+}
+
+html.bb-dark .bb-panelmenu .p-panelmenu-item-link:hover {
+  @apply bg-surface-700;
+  color: var(--p-surface-100);
+}
+
+/* —— Cards (placeholder / settings) —— */
+html.bb-dark .p-card {
+  @apply border-surface-600 bg-surface-800;
+  color: var(--p-surface-100);
+}
+
+html.bb-dark .p-card-title {
+  color: var(--p-surface-100);
+}
+
+html.bb-dark .p-card-subtitle {
+  color: var(--p-surface-300);
+}
+
+html.bb-dark .p-card-content {
+  color: var(--p-surface-200);
+}

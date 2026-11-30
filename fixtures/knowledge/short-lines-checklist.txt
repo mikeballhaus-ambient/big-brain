@@ -1,0 +1,16 @@
+Big Brain fixture — short-line checklist (tests fixed-size chunking heuristics).
+Line 001: confirm UTF-8 plain text upload works.
+Line 002: confirm preview returns multiple chunks.
+Line 003: confirm commit writes vectors.
+Line 004: Chroma collection name matches dataset id slug.
+Line 005: companion attach enables RAG in chat.
+Line 006: sources panel shows dataset label.
+Line 007: ingest jobs surface failures with retry.
+Line 008: URL fetch strips scripts from HTML.
+Line 009: SSRF blocks loopback unless dev allowlist.
+Line 010: golden eval keywords ingest, Chroma, dataset, Brain.
+Line 011: Grow Acquire Files tab accepts .txt .md .pdf .doc .docx.
+Line 012: PDF steps checklist marker FIXTURE-GUIDE-PDF-STEPS numbered list not git max-bytes.
+Line 013: Train pillar exports JSONL from local chat history.
+Line 014: manifest verify checks llm model ids.
+Line 015: end of checklist fixture FIXTURE-TXT-04.
