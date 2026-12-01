@@ -43,7 +43,10 @@ import type {
   VoiceRegistry,
   VoiceTrainingConfig,
 } from "@big-brain/shared";
-import { DEFAULT_STANDARD_VOICE_ID } from "@big-brain/shared";
+import {
+  DEFAULT_STANDARD_VOICE_ID,
+  resolveAppliedActiveVoiceId,
+} from "@big-brain/shared";
 
 const router = useRouter();
 const route = useRoute();
@@ -177,10 +180,10 @@ async function reload(options?: { silent?: boolean }) {
     voicePromptOk.value = train?.companionUsesVoicePrompt ?? null;
     voiceRegistry.value = voices;
     voiceTrainingConfig.value = train?.config ?? null;
-    appliedActiveVoiceId.value =
-      train?.config.mode === "merged" && train.config.activeVoiceId
-        ? train.config.activeVoiceId
-        : voices?.activeVoiceId ?? null;
+    appliedActiveVoiceId.value = resolveAppliedActiveVoiceId(
+      voices,
+      train?.config ?? null,
+    );
     pendingPersonality.value = resolvedAppliedPersonalityId(
       appliedActiveVoiceId.value,
     );
@@ -260,7 +263,7 @@ async function saveProfile() {
       const restart = await runtimeStore.restartForVoiceSwitch();
       if (restart === "unavailable") {
         throw new Error(
-          "Settings saved but the language model did not restart. Try Settings → Runtime.",
+          "Settings saved but the language model did not restart. Try Configure → Runtime.",
         );
       }
       const ready = await runtimeStore.waitForLlmReady();
@@ -269,10 +272,10 @@ async function saveProfile() {
         throw new Error(
           llmPhase.value === "error"
             ? (runtimeStore.lastLlmError ??
-                "Language model restart failed. See Settings → Runtime.")
+                "Language model restart failed. See Configure → Runtime.")
             : probedStatus.value?.llm.ok === false
-              ? "Language model is not running — open Settings → Runtime and start it, or Save again."
-              : "Language model is still starting — check Settings → Runtime.",
+              ? "Language model is not running — open Configure → Runtime and start it, or Save again."
+              : "Language model is still starting — check Configure → Runtime.",
         );
       }
       success.value = "Agent settings saved. Language model is ready for chat.";
@@ -326,8 +329,8 @@ onMounted(async () => {
     }
     success.value =
       route.query.llm === "restarting"
-        ? "Custom voice is selected — language model is restarting. Open Chat when Settings → Runtime shows the LLM as ready."
-        : "Custom voice is selected. Restart the language model under Settings → Runtime if chat still uses the old model.";
+        ? "Custom voice is selected — language model is restarting. Open Chat when Configure → Runtime shows the LLM as ready."
+        : "Custom voice is selected. Restart the language model under Configure → Runtime if chat still uses the old model.";
     await router.replace({ name: "agent" });
   }
 });

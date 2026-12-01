@@ -1,5 +1,3 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import {
   AgentProfileSchema,
   COMPANION_GLOBAL_BASE_PROMPT,
@@ -15,6 +13,11 @@ import {
 import type { CompanionPatchRequest } from "@big-brain/shared";
 import type { Env } from "./env.js";
 import { getDatasetById } from "./db/datasets.js";
+import {
+  readCompanionProfileRaw,
+  seedCompanionProfileFromJson,
+  writeCompanionProfileToDb,
+} from "./db/companion-db.js";
 import { listMcpServers } from "./mcp/mcp-store.js";
 import { getVoiceTrainingConfig } from "./training/voice-config-store.js";
 import {
@@ -27,8 +30,8 @@ import {
 /** Pre–Agent-rename default display name; migrated once on read. */
 const LEGACY_DEFAULT_DISPLAY_NAME = "Companion";
 
-function storePath(dataDir: string): string {
-  return path.join(dataDir, "companion.json");
+export function ensureCompanionProfileReady(env: Env): void {
+  seedCompanionProfileFromJson(env.DATA_DIR);
 }
 
 function migrateLegacyDisplayName(
@@ -133,22 +136,15 @@ function migrateDefaultMcpServerIds(
 }
 
 function writeCompanion(env: Env, profile: AgentProfile): AgentProfile {
-  mkdirSync(env.DATA_DIR, { recursive: true });
-  writeFileSync(
-    storePath(env.DATA_DIR),
-    JSON.stringify(profile, null, 2),
-    "utf8",
-  );
-  return profile;
+  return writeCompanionProfileToDb(profile);
 }
 
 export function getCompanion(env: Env): AgentProfile {
-  const p = storePath(env.DATA_DIR);
-  if (!existsSync(p)) return defaultProfile();
-  const parsed = JSON.parse(readFileSync(p, "utf8"));
+  ensureCompanionProfileReady(env);
+  const parsed = readCompanionProfileRaw(env.DATA_DIR);
   const base = defaultProfile();
   const merged =
-    typeof parsed === "object" && parsed !== null
+    parsed !== null && typeof parsed === "object"
       ? (() => {
           const raw = { ...(parsed as Record<string, unknown>) };
           delete raw.ragSeparateGuideFromBooks;

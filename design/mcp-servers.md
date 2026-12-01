@@ -10,7 +10,7 @@ Chat today is **RAG + local Qwen** only: no tools, no agent loop. Users want **M
 
 | Goal | Notes |
 |------|--------|
-| **User-owned config** | Add, edit, enable/disable MCP servers in the UI; persisted under `data/` |
+| **User-owned config** | Add, edit, enable/disable MCP servers in the UI; persisted in SQLite `mcp_servers` (one-time seed from `data/mcp-servers.json`) |
 | **Tool loop in chat** | When enabled, API runs OpenAI-style **tool calls** against vLLM and executes via MCP |
 | **Composable with RAG** | Same turn can use dataset retrieval **and** MCP tools; user toggles servers per chat tab (mirror knowledge datasets) |
 | **Local-first** | Single user, one machine; no cloud MCP broker required |
@@ -94,7 +94,7 @@ mcpServerIds?: string[]; // subset of enabled configs for this turn
 useTools?: boolean; // default true when mcpServerIds non-empty
 ```
 
-**Agent defaults (optional later):** `companion.defaultMcpServerIds[]` for new tabs.
+**Agent defaults:** `companion.defaultMcpServerIds[]` on the agent profile (warmup / recommendations). **New chat tabs** default to **all enabled MCP servers** selected in Tools for this chat unless the tab has saved scope.
 
 **Persistence:** SQLite table `mcp_servers` or JSON under `data/mcp/servers.json` v1; secrets in `data/secrets/mcp.env` (gitignored), referenced by id from env map.
 

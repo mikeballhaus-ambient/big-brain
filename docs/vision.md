@@ -4,6 +4,17 @@
 
 A **companion app** where users **chat** with an agent and **configure** compound domain knowledge—files and web sources—with an **ingestion copilot** that helps parse and chunk content before indexing.
 
+## Relationship to ECAN (internal framing)
+
+**Big Brain** is the **first reference application** for [**ECAN**](../design/ecan/ecan-framework-specification-v1.1.md) (*Externalized Cognition Attention Network*): orchestration across **SPINE** planes, **OWM**, **CCP**, and measured outcomes via **NCP** / **NCP-E** energy accounting. Implementation map: [`ecan-mapping.md`](ecan-mapping.md).
+
+| Role | Meaning |
+|------|---------|
+| **ECAN** | The approach and whitepaper — model-size-agnostic efficient agent stacks |
+| **Big Brain** | Proving ground — ship ECAN patterns in a real product and **document efficiency gains** (hypothesis ~30% planning average — [`../design/ecan/energy-quantification.md`](../design/ecan/energy-quantification.md)) |
+
+The shipped v1 companion (RAG, MCP, split embed) is the **foundation**. **Phase 1 ECAN reference** (P4 audit, OWM checkpoints, plane manifest) ships behind `BB_ECAN_REFERENCE`. Full **CCP compile pass** remains **v2.0-C** — [`plans/ecan-reference-implementation.md`](../plans/ecan-reference-implementation.md).
+
 ## Problems we solve
 
 1. Generic chat models don’t know the user’s private or niche documentation.

@@ -87,17 +87,55 @@ const router = createRouter({
       meta: { title: "Tools & MCP" },
     },
     {
-      path: "/settings/runtime",
+      path: "/configure/runtime",
       name: "runtime",
       component: () => import("@/views/RuntimeSettingsView.vue"),
       meta: { title: "Runtime" },
     },
+    { path: "/settings/runtime", redirect: { name: "runtime" } },
+    { path: "/settings/provider", redirect: { name: "runtime" } },
+    { path: "/ecan", redirect: { name: "ecan-configure" } },
     {
-      path: "/settings/about",
+      path: "/ecan/configure",
+      name: "ecan-configure",
+      component: () => import("@/views/ecan/EcanLabConfigureView.vue"),
+      meta: { title: "ECAN lab · Configuration" },
+    },
+    {
+      path: "/ecan/reports",
+      name: "ecan-reports",
+      component: () => import("@/views/ecan/EcanLabReportsView.vue"),
+      meta: { title: "ECAN lab · Reports" },
+    },
+    {
+      path: "/ecan/sessions",
+      name: "ecan-sessions",
+      component: () => import("@/views/ecan/EcanLabSessionsView.vue"),
+      meta: { title: "ECAN lab · Sessions" },
+    },
+    {
+      path: "/ecan/turns",
+      name: "ecan-turns",
+      component: () => import("@/views/ecan/EcanLabTurnsView.vue"),
+      meta: { title: "ECAN lab · Turn trace" },
+    },
+    {
+      path: "/ecan/catalog",
+      name: "ecan-catalog",
+      component: () => import("@/views/ecan/EcanLabCatalogView.vue"),
+      meta: { title: "ECAN lab · Catalog" },
+    },
+    {
+      path: "/ecan/templates",
+      redirect: { name: "ecan-catalog", query: { tab: "templates" } },
+    },
+    {
+      path: "/about",
       name: "about",
       component: () => import("@/views/AboutView.vue"),
       meta: { title: "About" },
     },
+    { path: "/settings/about", redirect: { name: "about" } },
   ],
 });
 

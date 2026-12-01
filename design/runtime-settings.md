@@ -4,7 +4,7 @@ Replaces the old “Provider / LM Studio URL” screen.
 
 ## Route
 
-`/settings/runtime` (alias `/settings/provider` may redirect here during transition)
+`/configure/runtime` (legacy `/settings/runtime` and `/settings/provider` redirect here)
 
 ## Panels
 

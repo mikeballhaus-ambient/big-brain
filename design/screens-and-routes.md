@@ -19,15 +19,16 @@
 | `/datasets/:id` | dataset-detail | Sources, parse profile, status |
 | `/datasets/:id/sources/new` | source-wizard | File upload or URL |
 | `/datasets/:id/sources/:sourceId` | source-detail | Extract, suggest, preview, jobs |
-| `/settings/runtime` | runtime | Embedded LLM + Chroma status, models |
-| `/settings/about` | about | Version, docs links |
+| `/configure/runtime` | runtime | Embedded LLM + Chroma status, models |
+| `/about` | about | Version, docs links |
+
+Legacy: `/settings/runtime`, `/settings/about` redirect to the paths above.
 
 ## Navigation groups
 
-1. **Chat**
+1. **Home**, **Chat** (top-level); **About** last in the sidebar
 2. **Grow brain** → **Acquire** → **Ingest** (pillar stepper on those pages; no separate wizard hub)
-3. **Configure** → **Agent**, **Personality**, Datasets (LoRA / tone; singleton, no picker)
-4. **Settings** → Runtime
+3. **Configure** → **Agent**, **Personality**, **Datasets**, **Tools & MCP**, **Runtime**
 
 | Path | Name | Purpose |
 |------|------|---------|

@@ -5,9 +5,9 @@ import { useRoute, useRouter, RouterLink, RouterView } from "vue-router";
 import {
   faBrain,
   faChevronDown,
+  faFlask,
   faGear,
   faMoon,
-  faSliders,
   faSun,
   faWandMagicSparkles,
 } from "@fortawesome/free-solid-svg-icons";
@@ -85,7 +85,13 @@ const menuItems = computed((): BbMenuItem[] => {
     navItem("Tools & MCP", { name: "mcp-servers" }, {
       class: navClassFor(["mcp-servers"]),
     }),
+    navItem("Runtime", { name: "runtime" }, {
+      class: navClassFor(["runtime"]),
+    }),
   ];
+
+  const showEcanLab =
+    capabilities.value == null || capabilities.value.ecan.visible === true;
 
   return [
     {
@@ -111,14 +117,35 @@ const menuItems = computed((): BbMenuItem[] => {
       faIcon: faGear,
       items: configureItems,
     },
+    ...(showEcanLab
+      ? [
+          {
+            label: "ECAN lab",
+            key: SIDEBAR_PANEL_KEYS.ecan,
+            faIcon: faFlask,
+            items: [
+              navItem("Configuration", { name: "ecan-configure" }, {
+                class: navClassFor(["ecan-configure"]),
+              }),
+              navItem("Reports", { name: "ecan-reports" }, {
+                class: navClassFor(["ecan-reports"]),
+              }),
+              navItem("Sessions", { name: "ecan-sessions" }, {
+                class: navClassFor(["ecan-sessions"]),
+              }),
+              navItem("Turn trace", { name: "ecan-turns" }, {
+                class: navClassFor(["ecan-turns"]),
+              }),
+              navItem("Catalog", { name: "ecan-catalog" }, {
+                class: navClassFor(["ecan-catalog"]),
+              }),
+            ],
+          },
+        ]
+      : []),
     {
-      label: "Settings",
-      key: SIDEBAR_PANEL_KEYS.settings,
-      faIcon: faSliders,
-      items: [
-        navItem("Runtime", { name: "runtime" }),
-        navItem("About", { name: "about" }),
-      ],
+      ...navItem("About", { name: "about" }),
+      class: navClassFor(["about"]),
     },
   ];
 });
@@ -126,7 +153,7 @@ const menuItems = computed((): BbMenuItem[] => {
 onMounted(() => {
   void loadCapabilities();
   void runtimeStore.bootstrap();
-  if (isChatRoute.value) void refreshPersonalityLabel();
+  void refreshPersonalityLabel();
 });
 
 watch(isChatRoute, (chat) => {
@@ -135,6 +162,19 @@ watch(isChatRoute, (chat) => {
     void runtimeStore.refreshProbedStatus();
   }
 });
+
+watch(
+  () => runtimeStore.llmPhase,
+  (phase, prev) => {
+    if (
+      prev !== "ready" &&
+      phase === "ready" &&
+      runtimeStore.operationReason === "voice_switch"
+    ) {
+      void refreshPersonalityLabel();
+    }
+  },
+);
 </script>
 
 <template>

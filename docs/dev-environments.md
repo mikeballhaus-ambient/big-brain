@@ -91,7 +91,7 @@ Vite proxies `/api` → `http://127.0.0.1:4101`. **`npm run dev`** does not star
 | **Dev API** | `scripts/run-dev-api.mjs` sets `DATA_DIR=./data` resolved via `loadEnv()` to that root — **not** `apps/api/data/` |
 | **Compose** | `HOST_DATA_DIR` → container `/data` (same tree on the host) |
 
-SQLite, blobs, voices, and `companion.json` all live under **`data/`** only. An older dev mistake put the same tree under `apps/api/data/` when the API was run with cwd `apps/api/`. On startup, the API **merges** any leftover legacy tree into canonical `data/` and **deletes** `apps/api/data/`. One-shot: `npm run data:consolidate`.
+SQLite (app DB + companion/voice rows), blobs, and voice **artifact dirs** under `data/training/` and `data/models/` live under **`data/`** only. Legacy `companion.json` and `training/voice-*.json` are one-time seeds when SQLite rows are missing. An older dev mistake put the same tree under `apps/api/data/` when the API was run with cwd `apps/api/`. On startup, the API **merges** any leftover legacy tree into canonical `data/` and **deletes** `apps/api/data/`. One-shot: `npm run data:consolidate`.
 
 **Do not** create or commit `apps/api/data/` — it is gitignored and will be removed automatically.
 

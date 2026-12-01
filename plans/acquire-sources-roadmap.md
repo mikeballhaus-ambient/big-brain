@@ -1,10 +1,10 @@
 # Acquire sources — product spec
 
-**Backlog:** [`mvp-backlog.md`](mvp-backlog.md) (H0–H2) · **Summary:** [`../docs/roadmap.md`](../docs/roadmap.md)
+**Backlog:** [`mvp-backlog.md`](mvp-backlog.md) (H0–H5 **done**) · **Summary:** [`../docs/roadmap.md`](../docs/roadmap.md)
 
-**Baseline:** `file` (`.txt`/`.md`), `url`, and **partial** `sqlite` (upload + per-table text extract).
+**Note:** This spec remains the reference for Acquire behavior. **H1 PDF** and **H2 API** (and H3–H5) are **shipped** — not active implementation targets.
 
-**Scope (locked):** **PDF file extraction (H1)** and **REST API snapshot (H2)**.
+**Baseline (shipped):** all source kinds in [`../design/acquire-sources.md`](../design/acquire-sources.md).
 
 ---
 
@@ -96,13 +96,16 @@ See git history and [`../design/acquire-sources.md`](../design/acquire-sources.m
 
 ---
 
-## Backlog mapping
+## Backlog mapping (all shipped)
 
 | ID | Deliverable |
 |----|-------------|
 | H0 | Zod types, join profile schema, API contracts, sqlite upload baseline |
-| **H1** | PDF upload, extract, UI, metadata, fixtures |
+| H1 | PDF upload, extract, UI, metadata, fixtures |
 | H2 | API source + fetch + extract + ingest |
+| H3 | Word extract |
+| H4 | Feed snapshot |
+| H5 | GitHub archive snapshot |
 
 ---
 
@@ -113,9 +116,9 @@ See git history and [`../design/acquire-sources.md`](../design/acquire-sources.m
 | `file` | Extend MIME allowlist with `application/pdf`; raw + extract paths |
 | `url` | Unchanged |
 | `sqlite` | Baseline shipped; join profile **parked** |
-| `api` | H2 |
+| `api` | Shipped (H2) |
 
-Extend [`../docs/data-model.md`](../docs/data-model.md) when H1 lands.
+See [`../docs/data-model.md`](../docs/data-model.md) for current shapes.
 
 ---
 

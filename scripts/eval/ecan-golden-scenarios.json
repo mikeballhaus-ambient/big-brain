@@ -1,0 +1,48 @@
+[
+  {
+    "id": "audit-spawn-blocked",
+    "description": "P4 blocks spawn tool names",
+    "toolName": "delegate_agent_run",
+    "routeKnown": true,
+    "expectAllow": false
+  },
+  {
+    "id": "audit-allowlist-known",
+    "description": "Known tool on allowlist passes standard profile",
+    "toolName": "mcp_time_get",
+    "routeKnown": true,
+    "expectAllow": true
+  },
+  {
+    "id": "audit-delegation-exempt",
+    "description": "delegation_* allowed under zero-spawn when on allowlist",
+    "toolName": "delegation__delegation_request_tab",
+    "routeKnown": true,
+    "expectAllow": true
+  },
+  {
+    "id": "audit-unknown-tool",
+    "description": "Unknown route blocked",
+    "toolName": "mystery_tool",
+    "routeKnown": false,
+    "expectAllow": false
+  },
+  {
+    "id": "catalog-time",
+    "description": "Seeded Time server is in signed catalog",
+    "mcpServerId": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+    "expectSigned": true
+  },
+  {
+    "id": "catalog-unknown",
+    "description": "Random UUID not in catalog",
+    "mcpServerId": "00000000-0000-4000-8000-000000000001",
+    "expectSigned": false
+  },
+  {
+    "id": "catalog-guide-dataset",
+    "description": "Sample Big Brain guide dataset signed",
+    "datasetId": "a1b2c001-0001-4001-8001-000000000001",
+    "expectDatasetSigned": true
+  }
+]

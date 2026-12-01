@@ -46,7 +46,7 @@ The **Big Brain guide** sample dataset includes a full manual under `guide/`:
 | `security-and-legal.md` | SSRF, uploads |
 | `faq-and-glossary.md` | Terms and common questions |
 
-Also in this dataset: **companion attach** (`FIXTURE-COMPANION-03`), **troubleshooting** (`FIXTURE-TROUBLESHOOT-3n7q`), and **short-lines checklist** (`FIXTURE-TXT-04`). Ingest detail is in **`guide/ingest-and-chunking.md`** (`FIXTURE-GUIDE-INGEST`) — not a separate ingest-pipeline file in this pack.
+Also in this dataset: **companion attach** (`FIXTURE-COMPANION-03`), **troubleshooting** (`FIXTURE-TROUBLESHOOT-3n7q`), and **short-lines checklist** (`FIXTURE-TXT-04`). Ingest detail is in **`guide/ingest-and-chunking.md`** (`FIXTURE-GUIDE-INGEST`) and **`ingest-pipeline.md`** (end-to-end extract → commit).
 
 ## Sample library (separate dataset)
 

@@ -107,7 +107,8 @@ onUnmounted(() => {
 <template>
   <div
     v-if="servers.length > 0"
-    class="relative z-[59] min-w-0 flex-1 shrink-0"
+    class="relative min-w-0 flex-1 shrink-0"
+    :class="{ 'z-[62]': open }"
   >
     <button
       ref="triggerRef"
@@ -135,12 +136,12 @@ onUnmounted(() => {
     </button>
 
     <Teleport v-if="open && canOverlay" :to="overlayTo!">
-      <div class="pointer-events-none absolute inset-0 z-[54]">
+      <div class="pointer-events-none absolute inset-0 z-[70]">
         <div
           :id="panelId"
           role="region"
           aria-label="Tools for this chat"
-          class="bb-chat-mcp-dropdown pointer-events-auto absolute z-[61] overflow-hidden border border-surface border-t-0 bg-surface-50 shadow-md dark:border-surface-600 dark:bg-surface-800"
+          class="bb-chat-mcp-dropdown pointer-events-auto absolute z-[71] overflow-hidden border border-surface border-t-0 bg-surface-50 shadow-md dark:border-surface-600 dark:bg-surface-800"
           :style="dropdownStyle"
         >
           <div class="max-h-[min(18rem,42vh)] overflow-y-auto p-3">

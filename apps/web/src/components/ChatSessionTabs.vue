@@ -1,12 +1,26 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { faPlus, faXmark } from "@fortawesome/free-solid-svg-icons";
 import Button from "primevue/button";
 import type { ChatSessionRecord } from "@/db/chat-db";
+import { sessionTabMicroLabels } from "@/lib/ecan-session-indicators";
 
 const props = defineProps<{
   sessions: ChatSessionRecord[];
   activeId: string | undefined;
+  ncpBenchmarkMode?: boolean;
 }>();
+
+const tabLabels = computed(() => {
+  const map = new Map<
+    string,
+    { savings: string | null; risk: string } | null
+  >();
+  for (const s of props.sessions) {
+    map.set(s.id, sessionTabMicroLabels(s, props.ncpBenchmarkMode));
+  }
+  return map;
+});
 
 const emit = defineEmits<{
   select: [sessionId: string];
@@ -39,7 +53,7 @@ function onTabClick(sessionId: string) {
         type="button"
         role="tab"
         :aria-selected="session.id === activeId"
-        class="min-w-0 flex-1 truncate px-2.5 py-1.5 text-left text-sm transition-colors"
+        class="min-w-0 flex-1 px-2.5 py-1 text-left text-sm transition-colors"
         :class="
           session.id === activeId
             ? ''
@@ -48,7 +62,15 @@ function onTabClick(sessionId: string) {
         :title="session.title"
         @click="onTabClick(session.id)"
       >
-        {{ session.title }}
+        <span class="block truncate">{{ session.title }}</span>
+        <span
+          v-if="tabLabels.get(session.id)"
+          class="mt-0.5 flex items-center justify-between gap-1 text-[10px] leading-tight opacity-90"
+          :class="session.id === activeId ? 'text-primary-contrast/90' : 'text-muted-color'"
+        >
+          <span class="truncate">{{ tabLabels.get(session.id)?.savings ?? "— save" }}</span>
+          <span class="shrink-0 truncate">{{ tabLabels.get(session.id)?.risk }}</span>
+        </span>
       </button>
       <button
         type="button"

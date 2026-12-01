@@ -64,7 +64,8 @@ Chroma and LLM ports are published in **dev** overlay (`compose.dev.yml`); prod 
 3. Embed query via embedded LLM
 4. Query dataset collections → top-k hits
 5. Build RAG messages → stream chat completion
-6. *(Planned)* If MCP servers enabled for turn → attach tool schemas → tool-call loop → stream final answer ([`../design/mcp-servers.md`](../design/mcp-servers.md))
+6. If MCP enabled → tool loop with **P4 audit** (allowlist, zero-spawn) → stream answer
+7. **ECAN reference** (`BB_ECAN_REFERENCE=1`): CCP compile (orchestrator or `BB_COMPACT_COMPILER` P0), P4 audit, OWM + NCP-E metrics, optional high-assurance MCP catalog — [`ecan-mapping.md`](ecan-mapping.md)
 
 ### Ingest (approved)
 

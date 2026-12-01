@@ -1,6 +1,6 @@
 # Data model (logical)
 
-> IDs are UUID strings unless noted. **Implemented (v1 slice):** `Dataset`, `Source`, ingest jobs in SQLite; **Companion** `datasetIds` in `data/companion.json` — see `apps/api/src/db/` and `companion-store.ts`.
+> IDs are UUID strings unless noted. **Implemented (v1 slice):** `Dataset`, `Source`, ingest jobs in SQLite; **Companion** `datasetIds` in SQLite `companion_profile` — see `apps/api/src/db/companion-db.ts` and `companion-store.ts`.
 
 ## Entity diagram
 
@@ -117,10 +117,16 @@ Internal (not user-edited in v1): `chromaUrl`, `llmUrl` → localhost ports from
 
 **Implemented (v1 slice):** `Dataset` + `Source` rows in SQLite; `IngestJob` (`queued` \| `running` \| `done` \| `failed`, `error_message`, `stats_chunks`); raw extract under `data/blobs/sources/{id}/extract.txt`; URL fetch via `docs/security.md` SSRF rules.
 
-## Storage mapping (TBD in scaffold)
+## Storage mapping (v1)
 
 | Data | Store |
 |------|-------|
-| Entities | SQLite (dev) → Postgres (optional prod) |
-| Uploads + raw extract | `data/blobs/` or S3 later |
+| Datasets, sources, ingest jobs | SQLite `data/db/big-brain.sqlite` |
+| MCP server configs | SQLite `mcp_servers` (one-time seed from `data/mcp-servers.json`) |
+| ECAN lab + sub-agent policy | SQLite `ecan_lab_policy` (seed from `data/ecan-lab.json`) |
+| Signed competence catalog | SQLite `ecan_competence_catalog` (seed: repo bundled JSON or `data/competence-catalog.json`) |
+| Companion profile | SQLite `companion_profile` (seed from `data/companion.json`) |
+| Voice registry | SQLite `voice_registry` (seed from `data/training/voices-registry.json`) |
+| Voice training config | SQLite `voice_training_config` (seed from `data/training/voice-config.json`) |
+| Uploads + raw extract | `data/blobs/` |
 | Vectors | Chroma collection per dataset |

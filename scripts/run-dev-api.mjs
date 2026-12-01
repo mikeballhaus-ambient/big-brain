@@ -38,6 +38,19 @@ const env = {
     "4096",
   RAG_EMBED_LOCAL:
     process.env.RAG_EMBED_LOCAL ?? composeEnv.RAG_EMBED_LOCAL ?? "0",
+  BB_ECAN_REFERENCE:
+    process.env.BB_ECAN_REFERENCE ?? composeEnv.BB_ECAN_REFERENCE ?? "1",
+  BB_ECAN_LAB: process.env.BB_ECAN_LAB ?? composeEnv.BB_ECAN_LAB ?? "1",
+  BB_COMPACT_COMPILER:
+    process.env.BB_COMPACT_COMPILER ?? composeEnv.BB_COMPACT_COMPILER ?? "0",
+  BB_ECAN_ASSURANCE_PROFILE:
+    process.env.BB_ECAN_ASSURANCE_PROFILE ??
+    composeEnv.BB_ECAN_ASSURANCE_PROFILE ??
+    "standard",
+  BB_NCP_BENCHMARK_MODE:
+    process.env.BB_NCP_BENCHMARK_MODE ??
+    composeEnv.BB_NCP_BENCHMARK_MODE ??
+    "0",
 };
 
 await run("npm", ["run", "dev", "-w", "@big-brain/api"], env);

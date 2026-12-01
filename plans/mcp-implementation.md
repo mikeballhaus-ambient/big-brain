@@ -1,5 +1,7 @@
 # MCP servers — implementation plan
 
+**Status:** **v1 complete** (M1–M5 shipped). This doc is the delivery checklist; new MCP work belongs under **Later** in [`../docs/roadmap.md`](../docs/roadmap.md).
+
 **Design:** [`../design/mcp-servers.md`](../design/mcp-servers.md)
 
 ## Prerequisites

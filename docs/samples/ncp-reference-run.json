@@ -1,0 +1,55 @@
+{
+  "framework": "ECAN",
+  "specVersion": "1.1",
+  "note": "Illustrative NCP report shape — replace with live GET /api/v1/ecan/ncp/report after a bench session",
+  "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "summary": {
+    "turnCount": 3,
+    "totalEnergyProxy": 4200,
+    "avgPromptTokens": 380,
+    "avgForwardPasses": 1.33
+  },
+  "turns": [
+    {
+      "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "turnIndex": 0,
+      "promptTokens": 520,
+      "outputTokens": 180,
+      "forwardPasses": 1,
+      "energyProxy": 1800,
+      "compiler": "orchestrator",
+      "assuranceProfile": "standard",
+      "ncpBenchArm": "ecan",
+      "createdAt": "2026-11-30T12:00:00.000Z"
+    },
+    {
+      "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "turnIndex": 1,
+      "promptTokens": 310,
+      "outputTokens": 220,
+      "forwardPasses": 1,
+      "energyProxy": 1200,
+      "compiler": "orchestrator",
+      "assuranceProfile": "standard",
+      "ncpBenchArm": "ecan",
+      "createdAt": "2026-11-30T12:02:00.000Z"
+    },
+    {
+      "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "turnIndex": 2,
+      "promptTokens": 310,
+      "outputTokens": 150,
+      "forwardPasses": 2,
+      "energyProxy": 1200,
+      "compiler": "p0",
+      "assuranceProfile": "standard",
+      "ncpBenchArm": "b",
+      "createdAt": "2026-11-30T12:05:00.000Z"
+    }
+  ],
+  "qualityFloorExample": {
+    "taskSuccessMin": 0.95,
+    "epsilonExample": 0.22,
+    "pairedRequirement": "Report ε only with task success ≥ floor (spec §7.2)"
+  }
+}

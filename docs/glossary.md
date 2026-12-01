@@ -2,6 +2,8 @@
 
 | Term | Meaning |
 |------|---------|
+| **ECAN** | *Externalized Cognition Attention Network* — agent framework (SPINE, OWM, CCP, NCP). See [`../design/ecan/README.md`](../design/ecan/README.md). |
+| **Big Brain** (product) | This companion app — **first ECAN reference implementation** and efficiency proving ground. |
 | **Agent** | Chat persona with `systemPrompt` and attached **datasets** (`datasetIds[]`). |
 | **Big brain** | Agent that queries **all attached datasets** each turn (compound RAG). |
 | **Dataset** | Logical knowledge bucket; one Chroma **collection** per dataset. |

@@ -21,6 +21,8 @@
     "test:pdf-extract": "node --import tsx scripts/test-pdf-extract.mjs",
     "test:word-extract": "node --import tsx scripts/test-word-extract.mjs",
     "eval:rag": "node --import tsx scripts/eval-rag-golden.mjs",
+    "eval:ecan": "node --import tsx scripts/eval-ecan-golden.mjs",
+    "eval:ncp": "node --import tsx scripts/eval-ncp-parity.mjs",
     "fixtures:http": "node scripts/serve-knowledge-fixtures-http.mjs",
     "fixtures:api": "node scripts/serve-api-fixture.mjs",
     "fixtures:feed": "node scripts/serve-feed-fixture.mjs",

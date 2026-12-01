@@ -36,9 +36,30 @@
 | [tech-stack.md](../docs/tech-stack.md) | Vue, Fastify, compose, defaults |
 | [security.md](../docs/security.md) | SSRF, uploads, isolation |
 | [glossary.md](../docs/glossary.md) | Terms |
-| [roadmap.md](../docs/roadmap.md) | **Active roadmap** — PDF (H1), REST API (H2); SQLite joins parked |
+| [roadmap.md](../docs/roadmap.md) | Shipped v1 + **Later** backlog |
 | [acquire-sources.md](../design/acquire-sources.md) | Source kinds design stub |
 | [testing-and-eval.md](../docs/testing-and-eval.md) | SSRF smoke + RAG golden eval |
+| [local-ecan-testing.md](../docs/local-ecan-testing.md) | ECAN lab UI, env, rogue/NCP local batteries |
+| [manual-walkthrough-scenarios.md](../docs/manual-walkthrough-scenarios.md) | Manual Chat walkthroughs — todos, delegation, RAG, ECAN |
+| [ecan-lab.md](../design/ecan-lab.md) | ECAN lab navigation, merge rules, Chat bench arms |
+| [ecan-offloaded-cognition-ux.md](../design/ecan-offloaded-cognition-ux.md) | Per-turn offload trace: OWM, todos, neural-memory MCP |
+| [ecan-p3-neural-memory.md](ecan-p3-neural-memory.md) | **Plan:** P3 todos, ledger, neural-memory MCP, Turn trace |
+| [ecan-competence-catalog-v2.md](ecan-competence-catalog-v2.md) | **Plan:** Signed program templates + dataset competences (catalog v2) |
+| [ecan-p4-delegation.md](ecan-p4-delegation.md) | **Plan:** Delegation MCP, UI sub-tabs, single-LLM queue, P4 child manifests |
+| [../design/ecan-delegation-mcp.md](../design/ecan-delegation-mcp.md) | Controlled delegation (program templates vs child manifest) |
+| [../design/session-todos.md](../design/session-todos.md) | Session todos — companion feature, ECAN audits when on |
+| [../design/session-delegation.md](../design/session-delegation.md) | Session delegation — companion + ECAN bolt-on |
+| [../design/ecan-bolt-on.md](../design/ecan-bolt-on.md) | ECAN assurance over existing companion APIs |
+| [../design/sub-agent-policy.md](../design/sub-agent-policy.md) | Engineer sub-agent / delegation gate controls |
+| [../design/ecan-savings-ui.md](../design/ecan-savings-ui.md) | **Planned:** per-tab/turn savings + audit risk indicators (paired) |
+| [../design/ecan/colleague-review.md](../design/ecan/colleague-review.md) | **ECAN** colleague feedback packet |
+| [../design/ecan/README.md](../design/ecan/README.md) | **ECAN** doc index (`design/ecan/`) |
+| [../design/ecan/ecan-framework-specification-v1.0.pdf](../design/ecan/ecan-framework-specification-v1.0.pdf) | **ECAN Framework Specification v1.0** |
+| [../design/ecan/whitepaper.md](../design/ecan/whitepaper.md) | ECAN whitepaper working draft v1.1 |
+| [../design/ecan/LICENSE.md](../design/ecan/LICENSE.md) | ECAN whitepaper license (CC BY 4.0) |
+| [../design/ecan/executive-summary.md](../design/ecan/executive-summary.md) | ECAN executive summary |
+| [../design/ecan/owm-storage-options.md](../design/ecan/owm-storage-options.md) | OWM storage catalog |
+| [../design/ecan/energy-quantification.md](../design/ecan/energy-quantification.md) | ECAN energy / NCP-E quantification |
 | [../design/mcp-servers.md](../design/mcp-servers.md) | **Next feature:** user MCP config + chat tool loop |
 | [mcp-implementation.md](mcp-implementation.md) | MCP phases M1–M4 |
 
@@ -71,7 +92,8 @@
 | [verification-runbook.md](verification-runbook.md) | Manual MVP verification checklist |
 | [../fixtures/knowledge/README.md](../fixtures/knowledge/README.md) | Mock datasets for acquire/ingest/RAG QA |
 | [documentation-map.md](documentation-map.md) | This file |
-| [mvp-backlog.md](mvp-backlog.md) | **Acquire backlog (H0–H2)** |
+| [mvp-backlog.md](mvp-backlog.md) | Acquire/MCP backlog history (H0–H6 **done**) |
+| [v2-roadmap.md](v2-roadmap.md) | **v2.0 program** — A/B/C planning stubs |
 | [acquire-sources-roadmap.md](acquire-sources-roadmap.md) | Acquire connectors spec |
 | [phase-0-design.md](phase-0-design.md) | Design phase (complete, archive) |
 | [phase-1-scaffold.md](phase-1-scaffold.md) | Scaffold milestone (complete, archive) |
@@ -101,13 +123,10 @@
 
 ---
 
-## Not written yet (Phase 1+)
+## Implemented in repo (Phase 1)
 
-- `apps/api/`, `apps/web/` source
-- `packages/shared` Zod schemas
-- OpenAPI YAML
-- `runtime/training/` Docker image
-- Root `package.json`
+- `apps/api`, `apps/web`, `packages/shared`, root `package.json`, `runtime/compose`, `runtime/training/`
+- OpenAPI: shapes in `design/api-contracts.md` (no standalone YAML yet)
 
 ---
 

@@ -59,7 +59,7 @@ export function useServerProcessingActive() {
       return "Language model is restarting…";
     }
     if (probedStatus.value && !probedStatus.value.llm.ok) {
-      return "Language model is offline. Open Settings → Runtime to start it.";
+      return "Language model is offline. Open Configure → Runtime to start it.";
     }
     if (llmPhase.value !== "ready") {
       return "Checking language model…";

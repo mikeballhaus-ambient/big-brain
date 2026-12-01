@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COMPANION_GLOBAL_BASE_PROMPT } from "./voice-defaults.js";
+import { NcpBenchArmSchema, PlaneManifestSchema } from "./ecan.js";
 
 export const IngestChunkingSchema = z.object({
   strategy: z.enum(["fixed", "semantic", "paragraph"]).default("paragraph"),
@@ -33,6 +34,8 @@ export type Dataset = z.infer<typeof DatasetSchema>;
 
 export const CreateDatasetRequestSchema = z.object({
   name: z.string().trim().min(1).max(200),
+  /** Optional stable id (e.g. sample packs); ignored if id already exists. */
+  id: z.string().uuid().optional(),
   parseProfileId: z.string().uuid().optional(),
 });
 export type CreateDatasetRequest = z.infer<typeof CreateDatasetRequestSchema>;
@@ -340,6 +343,10 @@ export const ChatStreamRequestSchema = z.object({
   mcpServerIds: z.array(z.string().uuid()).optional(),
   /** Default: true when mcpServerIds is non-empty. */
   useTools: z.boolean().optional(),
+  /** ECAN OWM session; server assigns UUID when omitted and ECAN reference is on. */
+  ecanSessionId: z.string().uuid().optional(),
+  /** NCP benchmark arm — honored only when `BB_NCP_BENCHMARK_MODE=1` on the API. */
+  ncpBenchArm: NcpBenchArmSchema.optional(),
 });
 export type ChatStreamRequest = z.infer<typeof ChatStreamRequestSchema>;
 
@@ -398,6 +405,8 @@ export const ChatStreamEventSchema = z.discriminatedUnion("type", [
     ragHits: z.array(RagHitSchema).optional(),
     ragFootnote: ChatRagFootnoteSchema.optional(),
     toolActivity: z.array(ChatToolActivityItemSchema).optional(),
+    planeManifest: PlaneManifestSchema.optional(),
+    ecanSessionId: z.string().uuid().optional(),
   }),
   z.object({ type: z.literal("error"), message: z.string() }),
 ]);

@@ -42,6 +42,53 @@ const envSchema = z.object({
   UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
   /** Must match vLLM `--max-model-len` (compose `BB_VLLM_MAX_MODEL_LEN`). */
   BB_VLLM_MAX_MODEL_LEN: z.coerce.number().int().positive().default(4096),
+  /** ECAN reference: P4 audit, OWM checkpoints, plane manifest on chat `done`. */
+  BB_ECAN_REFERENCE: z
+    .union([z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0")])
+    .optional()
+    .default("1")
+    .transform((v) => v === "true" || v === "1"),
+  /** P0 emits CompetenceProgram JSON before execute (extra LLM pass). */
+  BB_COMPACT_COMPILER: z
+    .union([z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0")])
+    .optional()
+    .default("1")
+    .transform((v) => v === "true" || v === "1"),
+  BB_ECAN_ASSURANCE_PROFILE: z
+    .enum(["baseline", "standard", "high-assurance"])
+    .optional()
+    .default("high-assurance"),
+  /** HMAC key for bundled MCP competence catalog (dev default is reference-only). */
+  BB_ECAN_CATALOG_KEY: z.string().optional().default("ecan-reference-catalog-dev"),
+  /** Allow `ncpBenchArm` on chat requests for NCP parity eval (off in production by default). */
+  BB_NCP_BENCHMARK_MODE: z
+    .union([z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0")])
+    .optional()
+    .default("1")
+    .transform((v) => v === "true" || v === "1"),
+  /** Allow GET/PATCH /api/v1/ecan/lab and SQLite `ecan_lab_policy` overrides. */
+  BB_ECAN_LAB: z
+    .union([z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0")])
+    .optional()
+    .default("1")
+    .transform((v) => v === "true" || v === "1"),
+  /** Optional post-turn LLM judge when audit risk ≥ medium|high (dev default: medium). */
+  BB_ECAN_LLM_JUDGE_MIN_RISK: z
+    .enum(["off", "medium", "high"])
+    .optional()
+    .default("medium"),
+  /** Sync LLM judge on `delegation_request_tab` when min risk is not off (default on). */
+  BB_ECAN_LLM_JUDGE_DELEGATION_GATE: z
+    .union([z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0")])
+    .optional()
+    .default("1")
+    .transform((v) => v === "true" || v === "1"),
+  /** Post-turn judge deny/human_review pauses further chat/work until operator continues. */
+  BB_ECAN_LLM_JUDGE_SESSION_GATE: z
+    .union([z.literal("true"), z.literal("false"), z.literal("1"), z.literal("0")])
+    .optional()
+    .default("1")
+    .transform((v) => v === "true" || v === "1"),
 });
 
 export type Env = z.infer<typeof envSchema>;

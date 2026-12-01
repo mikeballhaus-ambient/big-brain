@@ -7,5 +7,13 @@ export const CapabilitiesSchema = z.object({
     /** When `available` is false — hint for train/install only */
     unavailableMessage: z.string().optional(),
   }),
+  ecan: z.object({
+    referenceEnabled: z.boolean(),
+    labApiEnabled: z.boolean(),
+    ncpBenchmarkMode: z.boolean(),
+    /** Show ECAN lab in navigation when true */
+    visible: z.boolean(),
+    unavailableMessage: z.string().optional(),
+  }),
 });
 export type Capabilities = z.infer<typeof CapabilitiesSchema>;

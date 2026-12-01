@@ -1,6 +1,7 @@
 # Sample content backlog
 
-**Design:** [`../design/sample-content-for-publish.md`](../design/sample-content-for-publish.md)
+**Design:** [`../design/sample-content-for-publish.md`](../design/sample-content-for-publish.md)  
+**v2.0-A (planning):** [`../design/v2-sample-datasets.md`](../design/v2-sample-datasets.md) · [`v2-roadmap.md`](v2-roadmap.md)
 
 | ID | Task | Status |
 |----|------|--------|

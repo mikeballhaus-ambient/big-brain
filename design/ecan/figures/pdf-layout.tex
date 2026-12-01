@@ -1,0 +1,4 @@
+% PDF front-matter layout: title page, then abstract, then TOC on separate pages.
+\usepackage{etoolbox}
+\AtBeginEnvironment{abstract}{\clearpage}
+\pretocmd{\tableofcontents}{\clearpage}{}{}

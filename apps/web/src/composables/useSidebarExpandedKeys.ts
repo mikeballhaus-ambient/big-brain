@@ -4,7 +4,7 @@ import type { RouteLocationNormalizedLoaded } from "vue-router";
 export const SIDEBAR_PANEL_KEYS = {
   grow: "panel-grow",
   configure: "panel-configure",
-  settings: "panel-settings",
+  ecan: "panel-ecan",
 } as const;
 
 const CONFIGURE_ROUTES = new Set([
@@ -13,9 +13,16 @@ const CONFIGURE_ROUTES = new Set([
   "datasets",
   "dataset-detail",
   "mcp-servers",
+  "runtime",
 ]);
 const GROW_ROUTES = new Set(["grow-acquire", "grow-ingest"]);
-const SETTINGS_ROUTES = new Set(["runtime", "about"]);
+const ECAN_ROUTES = new Set([
+  "ecan-configure",
+  "ecan-reports",
+  "ecan-sessions",
+  "ecan-catalog",
+  "ecan-turns",
+]);
 
 export function panelKeysForRoute(route: RouteLocationNormalizedLoaded): Record<string, boolean> {
   const name = route.name;
@@ -23,7 +30,7 @@ export function panelKeysForRoute(route: RouteLocationNormalizedLoaded): Record<
   const keys: Record<string, boolean> = {};
   if (CONFIGURE_ROUTES.has(name)) keys[SIDEBAR_PANEL_KEYS.configure] = true;
   if (GROW_ROUTES.has(name)) keys[SIDEBAR_PANEL_KEYS.grow] = true;
-  if (SETTINGS_ROUTES.has(name)) keys[SIDEBAR_PANEL_KEYS.settings] = true;
+  if (ECAN_ROUTES.has(name)) keys[SIDEBAR_PANEL_KEYS.ecan] = true;
   return keys;
 }
 

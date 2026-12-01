@@ -2,6 +2,8 @@
 
 Chat with your agent and grow its knowledge through **Acquire → Ingest → optional Train** (RAG-first, user-approved ingest).
 
+**Internal product framing:** Big Brain is the **first app built on [ECAN](design/ecan/whitepaper.md)** — a proving ground for the framework whitepaper and for **documented inference efficiency** (see [`design/ecan/`](design/ecan/README.md)).
+
 ## Quick start (dev container)
 
 1. Open this repo in Cursor → **Dev Containers: Reopen in Container**
@@ -24,6 +26,7 @@ Prod-like smoke: `npm run docker:up` → **http://localhost:4100**
 | Mock knowledge | [`fixtures/knowledge/`](fixtures/knowledge/README.md) — `npm run fixtures:http` + `npm run seed:fixtures` |
 | SSRF tests | `npm run test:ssrf` |
 | RAG eval | `npm run eval:rag` (after attach + ingest) |
+| ECAN reference | [`docs/ecan-replication.md`](docs/ecan-replication.md) — `npm run eval:ecan`, `eval:ncp` |
 
 ### Data & volumes
 
@@ -31,7 +34,7 @@ Prod-like smoke: `npm run docker:up` → **http://localhost:4100**
 |---------------|---------|
 | `data/db/` | SQLite (datasets, sources, jobs) |
 | `data/blobs/` | Extract artifacts |
-| `data/companion.json` | Attached dataset IDs + prompt |
+| `data/companion.json` | One-time seed for SQLite `companion_profile` (agent prompt, datasets, MCP defaults) |
 | Docker `bb-hf-cache` | HF weights for vLLM (not bind-mount under `/workspaces/…` in dev) |
 | Docker `bb-chroma` | Vectors |
 

@@ -1,21 +1,21 @@
-# Implementation backlog — Acquire sources
+# Implementation backlog — Acquire & MCP
 
-**Roadmap:** [`../docs/roadmap.md`](../docs/roadmap.md) · **Spec:** [`acquire-sources-roadmap.md`](acquire-sources-roadmap.md)
+**Roadmap:** [`../docs/roadmap.md`](../docs/roadmap.md) · **Acquire spec:** [`acquire-sources-roadmap.md`](acquire-sources-roadmap.md) · **MCP:** [`mcp-implementation.md`](mcp-implementation.md)
 
-| ID | Story | Acceptance |
-|----|-------|------------|
+**Status:** All v1 backlog rows below are **done**. No open H-track work remains.
+
+| ID | Story | Status |
+|----|-------|--------|
 | **H0** | Design: types, API contracts, SQLite upload | **Done** |
-| **H1** | **PDF file extraction** | **Done** (v1) |
-| **H2** | **REST API snapshot** | **Done (v1):** `kind: api`; preview + add; JSON→text; SSRF; `fixtures:api`; ingest path |
+| **H1** | PDF file extraction | **Done** |
+| **H2** | REST API snapshot (`kind: api`) | **Done** |
+| **H3** | Word extract (`.doc` / `.docx`) | **Done** |
+| **H4** | RSS / Atom feed snapshot | **Done** |
+| **H5** | GitHub repo archive snapshot | **Done** |
+| **H6** | MCP servers in chat (M1–M5) | **Done** |
 
-**Shipped:** file, URL, PDF, Word, SQLite table dumps, API snapshot, RSS/Atom feed, GitHub repo snapshot, ingest, RAG.
+**Also shipped (not separate H rows):** URL acquire, full ingest wizard, RAG, Runtime orchestration, split `llm-chat` + `llm-embed`, bulk re-ingest, companion prompt/RAG how-to tuning.
 
-| **H4** | **RSS / Atom feed** | **Done (v1):** `kind: feed`; RAG verified in manual QA |
+## Optional polish (not scheduled)
 
-| **H5** | **GitHub repo** | **Done (v1):** `kind: git`; archive zip + text paths; `test:git-snapshot` |
-
-| **H3** | **Word file extract** | **Done:** `.doc` / `.docx`; RAG verified in manual QA |
-
-**Next (major):** **User-configured MCP servers** — [`../design/mcp-servers.md`](../design/mcp-servers.md), [`mcp-implementation.md`](mcp-implementation.md) (H6).
-
-**Next (optional polish):** API secrets ref, multi-page defaults in UI, source citations for API/PDF pages in chat UI.
+Tracked under **Later** in [`../docs/roadmap.md`](../docs/roadmap.md): API secrets ref, richer API pagination, chat source citations for API/PDF pages, embed lifecycle in Runtime UI.

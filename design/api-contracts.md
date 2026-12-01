@@ -157,6 +157,13 @@ Design: [`mcp-servers.md`](mcp-servers.md)
 | GET | `/sessions` | |
 | GET | `/sessions/:id/messages` | |
 | POST | `/sessions` | `{ agentProfileId }` |
+| GET | `/sessions/:id/todos` | Per-tab todo list (companion; ECAN-off OK) |
+| PATCH | `/sessions/:id/todos` | Add/update todos (`OwmTodoMutate`) |
+| POST | `/sessions/delegations` | Request child tab delegation |
+| GET | `/sessions/delegations` | List by `parentSessionId` or `childSessionId` |
+| PATCH | `/sessions/delegations/:id` | Bind child session id |
+| POST | `/sessions/delegations/:id/complete` | Child result → parent |
+| GET | `/sessions/delegations/policy` | Effective sub-agent policy (gate config) |
 
 ## SSE event shapes (sketch)
 

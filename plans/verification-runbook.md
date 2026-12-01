@@ -36,6 +36,7 @@ Manual path:
 
 1. `/agent` — brain summary lists dataset; optional prompt edit.
 2. `/chat` — question grounded in ingested text; open **Sources**.
+3. Manual scenarios (todos, delegation, RAG, ECAN UI): [`../docs/manual-walkthrough-scenarios.md`](../docs/manual-walkthrough-scenarios.md).
 
 ## 4. Automated checks
 
@@ -43,6 +44,8 @@ Manual path:
 npm run test:ssrf
 npm run test:feed-snapshot   # npm run fixtures:feed first
 npm run eval:rag   # needs attached datasets + indexed chunks
+npm run eval:ecan  # P4 / catalog / compile (no LLM)
+npm run eval:ncp   # NCP arms A/B/C unit; add --live + BB_NCP_BENCHMARK_MODE=1 for chat battery
 ```
 
 ## 5. Prod-like (optional)

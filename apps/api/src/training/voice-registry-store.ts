@@ -5,7 +5,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import {
@@ -16,9 +15,14 @@ import {
   type VoiceRegistry,
 } from "@big-brain/shared";
 import type { Env } from "../env.js";
+import {
+  readVoiceRegistryFromDb,
+  seedVoiceRegistryFromJson,
+  writeVoiceRegistryToDb,
+} from "./voice-registry-db.js";
 
-function registryPath(dataDir: string): string {
-  return path.join(dataDir, "training", "voices-registry.json");
+export function ensureVoiceRegistryReady(env: Env): void {
+  seedVoiceRegistryFromJson(env.DATA_DIR);
 }
 
 function countJsonlLines(filePath: string): number {
@@ -62,19 +66,17 @@ export function dirHasMergedModel(dir: string): boolean {
 }
 
 function loadRaw(env: Env): VoiceRegistry {
-  const p = registryPath(env.DATA_DIR);
-  if (!existsSync(p)) {
+  ensureVoiceRegistryReady(env);
+  const stored = readVoiceRegistryFromDb(env.DATA_DIR);
+  if (!stored) {
     return VoiceRegistrySchema.parse({ activeVoiceId: null, voices: [] });
   }
-  return VoiceRegistrySchema.parse(JSON.parse(readFileSync(p, "utf8")));
+  return stored;
 }
 
 function saveRaw(env: Env, registry: VoiceRegistry): VoiceRegistry {
-  const p = registryPath(env.DATA_DIR);
-  mkdirSync(path.dirname(p), { recursive: true });
-  const parsed = VoiceRegistrySchema.parse(registry);
-  writeFileSync(p, JSON.stringify(parsed, null, 2), "utf8");
-  return parsed;
+  void env;
+  return writeVoiceRegistryToDb(registry);
 }
 
 export function refreshVoiceArtifacts(env: Env, voice: VoiceAdapter): VoiceAdapter {

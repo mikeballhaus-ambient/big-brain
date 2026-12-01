@@ -1,10 +1,12 @@
 import Dexie, { type EntityTable } from "dexie";
+import type { NcpBenchArm, PlaneManifest } from "@big-brain/shared";
 
 export type StoredChatMessage = {
   id: string;
   role: "user" | "assistant" | "system";
   content: string;
   createdAt: number;
+  planeManifest?: PlaneManifest;
 };
 
 export type ChatSessionRecord = {
@@ -21,6 +23,16 @@ export type ChatSessionRecord = {
   enabledMcpServerIds?: string[];
   /** When false, chat sends with `useTools: false` for this tab. */
   mcpToolsEnabled?: boolean;
+  /** NCP benchmark arm for this tab when lab benchmark mode is on. */
+  ncpBenchArm?: NcpBenchArm;
+  delegationMeta?: {
+    delegationId: string;
+    parentSessionId: string;
+    taskBrief?: string;
+    scopesLocked?: boolean;
+  };
+  /** Chat requests rejected before SSE (P4 / program / HA catalog). */
+  ecanPreTurnAuditFailures?: number;
 };
 
 class ChatDatabase extends Dexie {
@@ -33,6 +45,12 @@ class ChatDatabase extends Dexie {
     });
     // v2: optional enabledMcpServerIds / mcpToolsEnabled on session records (no index change).
     this.version(2).stores({
+      sessions: "id, updatedAt",
+    });
+    this.version(3).stores({
+      sessions: "id, updatedAt",
+    });
+    this.version(4).stores({
       sessions: "id, updatedAt",
     });
   }

@@ -2,6 +2,7 @@ import {
   DEFAULT_STANDARD_VOICE_ID,
   STANDARD_VOICE_NAME,
   STANDARD_VOICE_DESCRIPTION,
+  isStandardVoiceId,
 } from "@big-brain/shared";
 import type { Env } from "../env.js";
 import {
@@ -56,6 +57,18 @@ export function ensureStandardVoiceActiveWhenIdle(env: Env): boolean {
   return true;
 }
 
-export function isStandardVoiceId(id: string | null | undefined): boolean {
-  return id === DEFAULT_STANDARD_VOICE_ID;
+/** Stale adapter/merged mode with Standard (or no voice) active — reset prompt-only inference. */
+export function reconcileVoiceModeWhenStandardActive(env: Env): boolean {
+  const registry = listVoices(env);
+  const config = getVoiceTrainingConfig(env);
+  const activeId = registry.activeVoiceId ?? config.activeVoiceId;
+  if (activeId && !isStandardVoiceId(activeId)) return false;
+  if (config.mode === "off") return false;
+  patchVoiceTrainingConfig(env, {
+    mode: "off",
+    activeVoiceId: activeId ?? DEFAULT_STANDARD_VOICE_ID,
+  });
+  return true;
 }
+
+export { isStandardVoiceId };

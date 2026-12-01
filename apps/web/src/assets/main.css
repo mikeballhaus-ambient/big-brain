@@ -97,6 +97,20 @@ html.bb-dark .p-card-subtitle {
   color: var(--p-surface-300);
 }
 
+/* Page lede under AppShell title (ECAN lab, etc.) */
+.bb-page-lede {
+  @apply m-0 pb-0 text-sm leading-relaxed text-muted-color;
+}
+
+/* Extra gap between card title/subtitle and body (settings-style pages) */
+.bb-card-titled .p-card-subtitle {
+  margin-bottom: 0.75rem;
+}
+
+.bb-card-titled:not(:has(.p-card-subtitle)) .p-card-title {
+  margin-bottom: 0.75rem;
+}
+
 html.bb-dark .p-card-content {
   color: var(--p-surface-200);
 }

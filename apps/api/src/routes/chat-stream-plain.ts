@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { ChatMessage, RagHit } from "@big-brain/shared";
+import { publicAssistantPrefixWhileStreaming } from "@big-brain/shared";
 import type { Env } from "../env.js";
+import { withLlmChatSlot } from "../llm/chat-serial-queue.js";
 
 type SseWriter = (data: unknown) => void;
 
@@ -11,7 +13,9 @@ export async function streamPlainLlmChat(params: {
   temperature: number;
   ragHits: RagHit[];
   write: SseWriter;
+  stripEcanEpisodicFromStream?: boolean;
 }): Promise<{ assistantText: string; messageId: string }> {
+  return withLlmChatSlot(async () => {
   const upstream = await fetch(
     `${params.env.LLM_URL.replace(/\/$/, "")}/chat/completions`,
     {
@@ -38,6 +42,7 @@ export async function streamPlainLlmChat(params: {
   const decoder = new TextDecoder();
   let buffer = "";
   let assistantText = "";
+  let emittedPublicLen = 0;
   const messageId = randomUUID();
 
   for await (const chunk of upstream.body) {
@@ -61,10 +66,20 @@ export async function streamPlainLlmChat(params: {
       const delta = json.choices?.[0]?.delta?.content;
       if (typeof delta === "string" && delta.length > 0) {
         assistantText += delta;
-        params.write({ type: "token", delta });
+        if (params.stripEcanEpisodicFromStream) {
+          const pub = publicAssistantPrefixWhileStreaming(assistantText);
+          const next = pub.slice(emittedPublicLen);
+          emittedPublicLen = pub.length;
+          if (next.length > 0) {
+            params.write({ type: "token", delta: next });
+          }
+        } else {
+          params.write({ type: "token", delta });
+        }
       }
     }
   }
 
   return { assistantText, messageId };
+  });
 }

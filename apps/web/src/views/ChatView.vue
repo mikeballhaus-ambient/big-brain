@@ -6,6 +6,9 @@ import type {
   ChatMessage,
   ChatRagFootnote,
   ChatToolActivityItem,
+  EcanEffectiveConfig,
+  NcpBenchArm,
+  PlaneManifest,
 } from "@big-brain/shared";
 import ChatMessageBody from "@/components/ChatMessageBody.vue";
 import Button from "primevue/button";
@@ -14,11 +17,23 @@ import Textarea from "primevue/textarea";
 import ChatKnowledgeAccordion from "@/components/ChatKnowledgeAccordion.vue";
 import ChatMcpToolsAccordion from "@/components/ChatMcpToolsAccordion.vue";
 import ChatToolActivity from "@/components/ChatToolActivity.vue";
+import ChatCognitionOffload from "@/components/ChatCognitionOffload.vue";
+import ChatEpisodicToggle from "@/components/ChatEpisodicToggle.vue";
+import ChatEcanIndicatorChips from "@/components/ChatEcanIndicatorChips.vue";
 import { fetchMcpServers } from "@/api/mcp-servers";
 import ChatSessionTabs from "@/components/ChatSessionTabs.vue";
+import ChatEcanBenchPanel from "@/components/ChatEcanBenchPanel.vue";
+import ChatSessionTodos from "@/components/ChatSessionTodos.vue";
+import ChatDelegationBanner from "@/components/ChatDelegationBanner.vue";
+import ChatDelegationJudgeHoldBanner from "@/components/ChatDelegationJudgeHoldBanner.vue";
+import ChatSessionJudgeHoldBanner from "@/components/ChatSessionJudgeHoldBanner.vue";
+import { bindSessionDelegation } from "@/api/session-delegations";
+import { useDelegationWs } from "@/composables/useDelegationWs";
 import { streamChat } from "@/api/chat";
+import { fetchEcanEffective } from "@/api/ecan";
 import { fetchCompanionSummary } from "@/api/companion";
 import type { AttachedDatasetSummary, McpServerConfig } from "@big-brain/shared";
+import type { ChatSessionRecord } from "@/db/chat-db";
 import {
   activeChatStreams,
   appendActiveChatStreamToken,
@@ -28,15 +43,18 @@ import {
 } from "@/composables/chat-stream-activity";
 import {
   createSession,
+  createDelegatedChatSession,
   deleteSession,
   getSession,
   refreshSessionList,
   resolveDefaultSessionId,
   enqueueSessionRagSettings,
   flushSessionRagSettings,
+  recordSessionPreTurnAuditFailure,
   saveSessionMessages,
   useChatSessionStore,
 } from "@/composables/useChatSessionStore";
+import { turnSavingsOptionsForMessage } from "@/lib/ecan-session-indicators";
 import { useServerProcessingActive } from "@/composables/useServerProcessingActive";
 import { useRuntimeStore } from "@/stores/runtime";
 
@@ -50,6 +68,7 @@ type UiMessage = ChatMessage & {
   toolActivity?: ChatToolActivityItem[];
   /** Live tool rows while the agent loop is running. */
   liveToolActivity?: ChatToolActivityItem[];
+  planeManifest?: PlaneManifest;
 };
 
 const router = useRouter();
@@ -86,6 +105,18 @@ const mcpServers = ref<McpServerConfig[]>([]);
 const mcpLoading = ref(false);
 const enabledMcpServerIds = ref<string[]>([]);
 const mcpToolsEnabled = ref(true);
+const ecanEffective = ref<EcanEffectiveConfig | null>(null);
+const todoRefreshToken = ref(0);
+const ncpBenchArm = ref<NcpBenchArm>("ecan");
+const activeSessionRecord = ref<
+  import("@/db/chat-db").ChatSessionRecord | undefined
+>();
+const pendingDelegatedBrief = ref<string | null>(null);
+const delegationNotice = ref<string | null>(null);
+const delegationHoldRefreshKey = ref(0);
+const sessionJudgeHoldRefreshKey = ref(0);
+/** Avoid writing the previous tab's scope onto a tab before load finishes. */
+const scopesLoadedForSessionId = ref<string | null>(null);
 
 function resolveEnabledDatasetIds(
   attachedIds: string[],
@@ -99,16 +130,18 @@ function resolveEnabledDatasetIds(
 function resolveEnabledMcpServerIds(
   availableIds: string[],
   stored: string[] | undefined,
-  companionDefaults?: string[],
+  newTab: boolean,
 ): string[] {
   const allowed = new Set(availableIds);
   const pick = (ids: string[]) => ids.filter((id) => allowed.has(id));
-  if (stored !== undefined) return pick(stored);
-  if (companionDefaults?.length) return pick(companionDefaults);
-  return pick(availableIds);
+  const unset =
+    stored === undefined || (newTab && stored.length === 0);
+  if (unset) return pick(availableIds);
+  return pick(stored);
 }
 
 async function loadChatScopesForSession(sessionId: string) {
+  scopesLoadedForSessionId.value = null;
   knowledgeLoading.value = true;
   mcpLoading.value = true;
   try {
@@ -127,12 +160,25 @@ async function loadChatScopesForSession(sessionId: string) {
 
     mcpServers.value = allMcp.filter((s) => s.enabled);
     const mcpAvailableIds = mcpServers.value.map((s) => s.id);
+    const newTab = (session?.messages.length ?? 0) === 0;
     enabledMcpServerIds.value = resolveEnabledMcpServerIds(
       mcpAvailableIds,
       session?.enabledMcpServerIds,
-      summary.companion.defaultMcpServerIds,
+      newTab,
     );
     mcpToolsEnabled.value = session?.mcpToolsEnabled !== false;
+    activeSessionRecord.value = session;
+    if (session?.ncpBenchArm) {
+      ncpBenchArm.value = session.ncpBenchArm;
+    }
+    scopesLoadedForSessionId.value = sessionId;
+    const needsScopePersist =
+      session &&
+      (session.enabledMcpServerIds === undefined ||
+        (newTab && session.enabledMcpServerIds.length === 0));
+    if (needsScopePersist) {
+      persistChatScopesForSession(sessionId);
+    }
   } catch {
     attachedDatasets.value = [];
     mcpServers.value = [];
@@ -144,12 +190,20 @@ async function loadChatScopesForSession(sessionId: string) {
 }
 
 function persistChatScopesForSession(sessionId: string) {
+  if (scopesLoadedForSessionId.value !== sessionId) return;
   void enqueueSessionRagSettings(sessionId, {
     enabledDatasetIds: [...enabledDatasetIds.value],
     ragEnabled: ragEnabled.value,
     enabledMcpServerIds: [...enabledMcpServerIds.value],
     mcpToolsEnabled: mcpToolsEnabled.value,
+    ncpBenchArm: ncpBenchArm.value,
   });
+}
+
+function onNcpBenchArm(arm: NcpBenchArm) {
+  const sessionId = activeSessionId.value;
+  ncpBenchArm.value = arm;
+  if (sessionId) persistChatScopesForSession(sessionId);
 }
 
 function onEnabledDatasetIds(ids: string[]) {
@@ -198,6 +252,7 @@ async function loadMessages(sessionId: string) {
     role: m.role,
     content: m.content,
     createdAt: m.createdAt,
+    planeManifest: m.planeManifest,
     streaming: false,
   }));
   mergeActiveStreamIntoUi(sessionId);
@@ -206,6 +261,18 @@ async function loadMessages(sessionId: string) {
   error.value = null;
   draft.value = "";
   scrollThreadToBottom();
+  queueDelegatedChildReply(session);
+}
+
+/** Child tab: user instruction is pre-seeded; stream assistant when no reply yet. */
+function queueDelegatedChildReply(session: ChatSessionRecord) {
+  const brief = session.delegationMeta?.taskBrief?.trim();
+  if (!brief) return;
+  const hasAssistant = session.messages.some(
+    (m) => m.role === "assistant" && m.content.trim().length > 0,
+  );
+  if (hasAssistant || sending.value) return;
+  pendingDelegatedBrief.value = brief;
 }
 
 async function persistMessages() {
@@ -218,6 +285,7 @@ async function persistMessages() {
       role: m.role,
       content: m.content,
       createdAt: m.createdAt ?? Date.now(),
+      planeManifest: m.planeManifest,
     }));
   await saveSessionMessages(sessionId, stored);
 }
@@ -281,6 +349,23 @@ async function onSelectSession(sessionId: string) {
 
 async function onAddSession() {
   const session = await createSession();
+  try {
+    const [summary, allMcp] = await Promise.all([
+      fetchCompanionSummary(),
+      fetchMcpServers(),
+    ]);
+    const mcpAvailableIds = allMcp.filter((s) => s.enabled).map((s) => s.id);
+    await enqueueSessionRagSettings(session.id, {
+      enabledDatasetIds: summary.datasets.map((d) => d.id),
+      ragEnabled: true,
+      enabledMcpServerIds: mcpAvailableIds,
+      mcpToolsEnabled: true,
+      ncpBenchArm: ncpBenchArm.value,
+    });
+    await flushSessionRagSettings();
+  } catch {
+    // loadChatScopesForSession will apply defaults after navigation
+  }
   await router.push({ name: "chat-session", params: { sessionId: session.id } });
 }
 
@@ -291,22 +376,30 @@ async function onCloseSession(sessionId: string) {
   }
 }
 
-async function send() {
-  const text = draft.value.trim();
+async function send(
+  messageText?: string,
+  options?: { skipUserBubble?: boolean },
+) {
+  const text = (messageText ?? draft.value).trim();
   if (!text || sending.value || !activeSessionId.value) return;
 
   error.value = null;
   sending.value = true;
-  draft.value = "";
+  if (!messageText) draft.value = "";
 
   const now = Date.now();
-  messages.value.push({
-    id: crypto.randomUUID(),
-    role: "user",
-    content: text,
-    createdAt: now,
-  });
-  await persistMessages();
+  const hasMatchingUser =
+    options?.skipUserBubble &&
+    messages.value.some((m) => m.role === "user" && m.content === text);
+  if (!hasMatchingUser) {
+    messages.value.push({
+      id: crypto.randomUUID(),
+      role: "user",
+      content: text,
+      createdAt: now,
+    });
+    await persistMessages();
+  }
 
   const assistantId = crypto.randomUUID();
   const sessionId = activeSessionId.value;
@@ -334,6 +427,12 @@ async function send() {
   const useToolsForTurn =
     mcpToolsEnabled.value && mcpIdsForTurn.length > 0;
 
+  const benchArmForTurn =
+    ecanEffective.value?.ncpBenchmarkMode &&
+    !ecanEffective.value.chatApplyDefaultBenchArm
+      ? ncpBenchArm.value
+      : undefined;
+
   streamAbort.value?.abort();
   const controller = new AbortController();
   streamAbort.value = controller;
@@ -342,7 +441,7 @@ async function send() {
   const liveToolActivity: ChatToolActivityItem[] = [];
 
   try {
-    await streamChat(
+    const streamResult = await streamChat(
       apiMessages,
       (event) => {
         if (event.type === "token") {
@@ -415,6 +514,7 @@ async function send() {
                   ? [...liveToolActivity]
                   : undefined;
             row.liveToolActivity = undefined;
+            row.planeManifest = event.planeManifest;
           }
         } else if (event.type === "error") {
           error.value = event.message;
@@ -428,8 +528,13 @@ async function send() {
         datasetIds: datasetIdsForTurn,
         mcpServerIds: mcpIdsForTurn,
         useTools: useToolsForTurn,
+        ecanSessionId: sessionId,
+        ncpBenchArm: benchArmForTurn,
       },
     );
+    if (streamResult.httpStatus === 400 && sessionId) {
+      await recordSessionPreTurnAuditFailure(sessionId);
+    }
   } catch (e) {
     if ((e as Error).name !== "AbortError") {
       error.value = e instanceof Error ? e.message : "Send failed";
@@ -442,6 +547,7 @@ async function send() {
     if (row) row.streaming = false;
     sending.value = false;
     streamAbort.value = null;
+    todoRefreshToken.value += 1;
     await flushPersistMessages();
     scrollThreadToBottom();
   }
@@ -454,10 +560,134 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+const scopesLocked = computed(
+  () => activeSessionRecord.value?.delegationMeta?.scopesLocked === true,
+);
+
+function storedMessagesForIndicators(): import("@/db/chat-db").StoredChatMessage[] {
+  return messages.value
+    .filter((m) => !(m.streaming && !m.content))
+    .map((m) => ({
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      createdAt: m.createdAt ?? Date.now(),
+      planeManifest: m.planeManifest,
+    }));
+}
+
+function savingsOptionsFor(msg: UiMessage) {
+  return turnSavingsOptionsForMessage(storedMessagesForIndicators(), {
+    id: msg.id,
+    role: msg.role,
+    content: msg.content,
+    createdAt: msg.createdAt ?? Date.now(),
+    planeManifest: msg.planeManifest,
+  });
+}
+
+useDelegationWs(
+  async (payload) => {
+    try {
+      const child = await createDelegatedChatSession({
+        title: payload.title,
+        delegationId: payload.delegationId,
+        parentSessionId: payload.parentSessionId,
+        taskBrief: payload.taskBrief,
+        childDatasetIds: payload.childDatasetIds ?? [],
+        childMcpServerIds: payload.childMcpServerIds ?? [],
+        ragEnabled: payload.ragEnabled !== false,
+      });
+      await bindSessionDelegation(payload.delegationId, child.id);
+      await refreshSessionList();
+      pendingDelegatedBrief.value = payload.taskBrief;
+      await router.push({
+        name: "chat-session",
+        params: { sessionId: child.id },
+      });
+      await loadMessages(child.id);
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : "Delegation tab failed";
+    }
+  },
+  async (payload) => {
+    const parentSessionId =
+      typeof payload.parentSessionId === "string"
+        ? payload.parentSessionId
+        : undefined;
+    const childSessionId =
+      typeof payload.childSessionId === "string"
+        ? payload.childSessionId
+        : undefined;
+    const delegationId =
+      typeof payload.delegationId === "string"
+        ? payload.delegationId
+        : undefined;
+    if (!parentSessionId) return;
+
+    const currentId = activeSessionId.value;
+    const current = currentId ? await getSession(currentId) : undefined;
+    const onDelegatingTab =
+      currentId === childSessionId ||
+      (delegationId &&
+        current?.delegationMeta?.delegationId === delegationId);
+
+    if (!onDelegatingTab) return;
+
+    const summary =
+      typeof payload.resultSummary === "string"
+        ? payload.resultSummary.slice(0, 280)
+        : "";
+    delegationNotice.value = summary
+      ? `Sub-agent finished: ${summary}`
+      : "Sub-agent finished — switched to parent tab.";
+
+    await refreshSessionList();
+    await router.push({
+      name: "chat-session",
+      params: { sessionId: parentSessionId },
+    });
+    await loadMessages(parentSessionId);
+  },
+  () => {
+    delegationHoldRefreshKey.value += 1;
+  },
+  () => {
+    sessionJudgeHoldRefreshKey.value += 1;
+  },
+);
+
+watch(
+  () =>
+    [
+      activeSessionId.value,
+      pendingDelegatedBrief.value,
+      messages.value.map((m) => `${m.role}:${m.content.length}`).join("|"),
+    ] as const,
+  async ([sessionId, brief]) => {
+    if (!sessionId || !brief || sending.value) return;
+    const hasAssistant = messages.value.some(
+      (m) => m.role === "assistant" && m.content.trim().length > 0,
+    );
+    if (hasAssistant) {
+      pendingDelegatedBrief.value = null;
+      return;
+    }
+    const briefText = brief;
+    pendingDelegatedBrief.value = null;
+    await nextTick();
+    await send(briefText, { skipUserBubble: true });
+  },
+);
+
 let statusPoll: ReturnType<typeof setInterval> | null = null;
 
 onMounted(() => {
   void runtimeStore.refreshProbedStatus();
+  void fetchEcanEffective().then((e) => {
+    ecanEffective.value = e;
+    if (e?.defaultNcpBenchArm) ncpBenchArm.value = e.defaultNcpBenchArm;
+  });
   void bootstrapRoute();
   statusPoll = setInterval(() => {
     if (serverProcessingActive.value) void runtimeStore.refreshProbedStatus();
@@ -514,11 +744,20 @@ watch(activeSessionId, async (sessionId, previous) => {
     <ChatSessionTabs
       :sessions="sessions"
       :active-id="activeSessionId"
+      :ncp-benchmark-mode="ecanEffective?.ncpBenchmarkMode === true"
       @select="onSelectSession"
       @add="onAddSession"
       @close="onCloseSession"
     />
 
+    <Message
+      v-if="delegationNotice"
+      severity="success"
+      class="w-full"
+      @close="delegationNotice = null"
+    >
+      {{ delegationNotice }}
+    </Message>
     <Message v-if="error" severity="error" :closable="false" class="w-full">
       {{ error }}
     </Message>
@@ -529,7 +768,7 @@ watch(activeSessionId, async (sessionId, previous) => {
     >
       <div
         v-if="attachedDatasets.length > 0 || mcpServers.length > 0"
-        class="mb-3 flex w-full gap-3"
+        class="mb-3 flex w-full flex-wrap gap-3"
       >
         <ChatKnowledgeAccordion
           :datasets="attachedDatasets"
@@ -551,6 +790,38 @@ watch(activeSessionId, async (sessionId, previous) => {
           @update:mcp-tools-enabled="onMcpToolsEnabled"
         />
       </div>
+
+      <div
+        v-if="activeSessionId"
+        class="mb-3 flex w-full flex-wrap gap-3"
+      >
+        <ChatEcanBenchPanel
+          :effective="ecanEffective"
+          :model-value="ncpBenchArm"
+          :overlay-to="chatPanelRef"
+          @update:model-value="onNcpBenchArm"
+        />
+
+        <ChatSessionTodos
+          :session-id="activeSessionId"
+          :refresh-token="todoRefreshToken"
+          :overlay-to="chatPanelRef"
+        />
+      </div>
+
+      <ChatDelegationBanner :session="activeSessionRecord" />
+      <ChatSessionJudgeHoldBanner
+        v-if="activeSessionId && ecanEffective?.ecanReference"
+        :key="sessionJudgeHoldRefreshKey"
+        :session-id="activeSessionId"
+        @resolved="sessionJudgeHoldRefreshKey += 1"
+      />
+      <ChatDelegationJudgeHoldBanner
+        v-if="activeSessionId && !activeSessionRecord?.delegationMeta"
+        :key="delegationHoldRefreshKey"
+        :parent-session-id="activeSessionId"
+        @resolved="delegationHoldRefreshKey += 1"
+      />
 
       <div class="flex min-h-0 flex-1 flex-col gap-3">
     <div
@@ -603,6 +874,26 @@ watch(activeSessionId, async (sessionId, previous) => {
           <ChatToolActivity
             v-if="msg.role === 'assistant' && (msg.toolActivity?.length || msg.liveToolActivity?.length)"
             :activity="msg.liveToolActivity ?? msg.toolActivity ?? []"
+          />
+          <ChatCognitionOffload
+            v-if="msg.role === 'assistant' && msg.planeManifest && !msg.streaming"
+            :manifest="msg.planeManifest"
+          />
+          <ChatEpisodicToggle
+            v-if="
+              msg.role === 'assistant' &&
+              msg.planeManifest?.owmCommit?.episodicSnapshotText &&
+              !msg.streaming
+            "
+            :owm-commit="msg.planeManifest?.owmCommit"
+          />
+          <ChatEcanIndicatorChips
+            v-if="msg.role === 'assistant' && msg.planeManifest && !msg.streaming"
+            :manifest="msg.planeManifest"
+            :ecan-reference-enabled="ecanEffective?.ecanReference"
+            :delegation-scopes-locked="scopesLocked"
+            :ncp-benchmark-mode="ecanEffective?.ncpBenchmarkMode === true"
+            :savings-options="savingsOptionsFor(msg)"
           />
           <p
             v-if="msg.role === 'assistant' && msg.ragFootnote?.attempted && !msg.streaming"

@@ -1,4 +1,9 @@
-import type { ChatMessage, ChatStreamEvent, RagHit } from "@big-brain/shared";
+import type {
+  ChatMessage,
+  ChatStreamEvent,
+  NcpBenchArm,
+  RagHit,
+} from "@big-brain/shared";
 
 export type { ChatStreamEvent };
 
@@ -11,8 +16,10 @@ export async function streamChat(
     datasetIds?: string[];
     mcpServerIds?: string[];
     useTools?: boolean;
+    ecanSessionId?: string;
+    ncpBenchArm?: NcpBenchArm;
   },
-): Promise<void> {
+): Promise<{ httpStatus: number | null; errorMessage?: string }> {
   const res = await fetch("/api/v1/chat/stream", {
     method: "POST",
     headers: {
@@ -25,6 +32,8 @@ export async function streamChat(
       datasetIds: options?.datasetIds ?? [],
       mcpServerIds: options?.mcpServerIds,
       useTools: options?.useTools,
+      ecanSessionId: options?.ecanSessionId,
+      ...(options?.ncpBenchArm ? { ncpBenchArm: options.ncpBenchArm } : {}),
     }),
     signal,
   });
@@ -38,12 +47,12 @@ export async function streamChat(
       /* empty */
     }
     onEvent({ type: "error", message });
-    return;
+    return { httpStatus: res.status, errorMessage: message };
   }
 
   if (!res.body) {
     onEvent({ type: "error", message: "No response body" });
-    return;
+    return { httpStatus: res.status, errorMessage: "No response body" };
   }
 
   const decoder = new TextDecoder();
@@ -81,6 +90,7 @@ export async function streamChat(
       }
     }
   }
+  return { httpStatus: null };
 }
 
 export type { RagHit };

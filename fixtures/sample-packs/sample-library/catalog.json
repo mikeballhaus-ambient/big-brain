@@ -1,4 +1,5 @@
 {
+  "datasetId": "a1b2c002-0002-4002-8002-000000000002",
   "datasetName": "Sample library (books)",
   "fileSources": [
     { "file": "../../books/a-christmas-carol.txt" },

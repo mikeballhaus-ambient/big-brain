@@ -1,5 +1,3 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   CreateMcpServerRequestSchema,
@@ -16,33 +14,34 @@ import {
   type PatchMcpServerRequest,
 } from "@big-brain/shared";
 import type { Env } from "../env.js";
+import { repoRoot } from "../lib/repo-root.js";
+import {
+  deleteMcpServerFromDb,
+  listMcpServersFromDb,
+  replaceAllMcpServersInDb,
+  seedMcpServersFromJson,
+  upsertMcpServerInDb,
+} from "./mcp-servers-db.js";
 import { mcpRuntimePool } from "./mcp-runtime-pool.js";
 
-type StoreFile = { servers: McpServerConfig[] };
-
-function storePath(dataDir: string): string {
-  return path.join(dataDir, "mcp-servers.json");
+function readStore(env: Env): { servers: McpServerConfig[] } {
+  ensureMcpServersReady(env);
+  return { servers: listMcpServersFromDb() };
 }
 
-function readStore(dataDir: string): StoreFile {
-  const p = storePath(dataDir);
-  if (!existsSync(p)) return { servers: [] };
-  const raw = JSON.parse(readFileSync(p, "utf8")) as unknown;
-  const servers = Array.isArray((raw as StoreFile)?.servers)
-    ? (raw as StoreFile).servers
-    : [];
-  return {
-    servers: servers.map((s) => McpServerConfigSchema.parse(s)),
-  };
+function writeStore(env: Env, store: { servers: McpServerConfig[] }): void {
+  replaceAllMcpServersInDb(store.servers);
+  void env;
 }
 
-function writeStore(dataDir: string, store: StoreFile): void {
-  mkdirSync(dataDir, { recursive: true });
-  writeFileSync(storePath(dataDir), JSON.stringify(store, null, 2), "utf8");
+/** Import legacy `data/mcp-servers.json` once when SQLite table is empty. */
+export function ensureMcpServersReady(env: Env): void {
+  seedMcpServersFromJson(env.DATA_DIR);
 }
 
 export function listMcpServers(env: Env): McpServerConfig[] {
-  return readStore(env.DATA_DIR).servers;
+  ensureMcpServersReady(env);
+  return readStore(env).servers;
 }
 
 function isLegacyPythonSqliteMcp(server: McpServerConfig): boolean {
@@ -53,7 +52,7 @@ function isLegacyPythonSqliteMcp(server: McpServerConfig): boolean {
 }
 
 function repairFilesystemMcpPreset(
-  store: StoreFile,
+  store: { servers: McpServerConfig[] },
   env: Env,
 ): string | undefined {
   const idx = store.servers.findIndex(
@@ -66,6 +65,7 @@ function repairFilesystemMcpPreset(
   const materialized = materializeMcpServerSeed(
     DEFAULT_MCP_FILESYSTEM_SERVER_SEED,
     env.DATA_DIR,
+    repoRoot(),
   );
   if (JSON.stringify(prev.args ?? []) === JSON.stringify(materialized.args)) {
     return undefined;
@@ -79,7 +79,7 @@ function repairFilesystemMcpPreset(
 }
 
 function repairSqliteMcpPreset(
-  store: StoreFile,
+  store: { servers: McpServerConfig[] },
   env: Env,
 ): string | undefined {
   const idx = store.servers.findIndex(
@@ -93,6 +93,7 @@ function repairSqliteMcpPreset(
   const materialized = materializeMcpServerSeed(
     DEFAULT_MCP_SQLITE_SERVER_SEED,
     env.DATA_DIR,
+    repoRoot(),
   );
   store.servers[idx] = McpServerConfigSchema.parse({
     ...prev,
@@ -103,7 +104,7 @@ function repairSqliteMcpPreset(
   return `${prev.name} (updated to npx)`;
 }
 
-function syncRecommendedMcpEnabled(store: StoreFile): string[] {
+function syncRecommendedMcpEnabled(store: { servers: McpServerConfig[] }): string[] {
   const now = new Date().toISOString();
   const enabled: string[] = [];
   for (const seed of RECOMMENDED_MCP_SERVER_SEEDS) {
@@ -124,7 +125,8 @@ function syncRecommendedMcpEnabled(store: StoreFile): string[] {
 
 /** Adds recommended MCP presets when missing (stable ids; paths resolved from DATA_DIR). */
 export function ensureDefaultMcpServers(env: Env): string[] {
-  const store = readStore(env.DATA_DIR);
+  ensureMcpServersReady(env);
+  const store = readStore(env);
   const now = new Date().toISOString();
   const added: string[] = [];
 
@@ -147,7 +149,7 @@ export function ensureDefaultMcpServers(env: Env): string[] {
     );
     if (exists) continue;
 
-    const materialized = materializeMcpServerSeed(seed, env.DATA_DIR);
+    const materialized = materializeMcpServerSeed(seed, env.DATA_DIR, repoRoot());
     const record = McpServerConfigSchema.parse({
       ...materialized,
       createdAt: now,
@@ -158,7 +160,7 @@ export function ensureDefaultMcpServers(env: Env): string[] {
   }
 
   if (added.length > 0) {
-    writeStore(env.DATA_DIR, store);
+    writeStore(env, store);
     for (const seed of RECOMMENDED_MCP_SERVER_SEEDS) {
       if (added.some((a) => a.startsWith(seed.name))) {
         void mcpRuntimePool.evict(seed.id);
@@ -195,9 +197,7 @@ export function createMcpServer(
     createdAt: now,
     updatedAt: now,
   });
-  const store = readStore(env.DATA_DIR);
-  store.servers.push(record);
-  writeStore(env.DATA_DIR, store);
+  upsertMcpServerInDb(record);
   return record;
 }
 
@@ -207,7 +207,7 @@ export function patchMcpServer(
   patch: PatchMcpServerRequest,
 ): McpServerConfig | undefined {
   const parsed = PatchMcpServerRequestSchema.parse(patch);
-  const store = readStore(env.DATA_DIR);
+  const store = readStore(env);
   const idx = store.servers.findIndex((s) => s.id === id);
   if (idx < 0) return undefined;
   const prev = store.servers[idx]!;
@@ -252,16 +252,10 @@ export function patchMcpServer(
     headers,
     updatedAt: new Date().toISOString(),
   });
-  store.servers[idx] = next;
-  writeStore(env.DATA_DIR, store);
+  upsertMcpServerInDb(next);
   return next;
 }
 
 export function deleteMcpServer(env: Env, id: string): boolean {
-  const store = readStore(env.DATA_DIR);
-  const before = store.servers.length;
-  store.servers = store.servers.filter((s) => s.id !== id);
-  if (store.servers.length === before) return false;
-  writeStore(env.DATA_DIR, store);
-  return true;
+  return deleteMcpServerFromDb(id);
 }

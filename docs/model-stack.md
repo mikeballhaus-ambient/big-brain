@@ -10,7 +10,7 @@
 | **Chat** | Clear, honest companion dialogue over retrieved context |
 | **Hardware** | Three **VRAM tiers** (ACE-Step-style), same Companion |
 | **Not v1 (shipped chat)** | Vision attachments, image generation |
-| **Next** | **Tool calling** for user-configured MCP ([`../design/mcp-servers.md`](../design/mcp-servers.md)); prefer Qwen3 Instruct tiers validated for reliable `tool_calls` |
+| **Shipped** | **MCP tool calling** in chat (`llm-chat` + hermes parser; [`../design/mcp-servers.md`](../design/mcp-servers.md)) |
 
 ## Locked stack (v1 target)
 

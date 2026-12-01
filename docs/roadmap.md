@@ -1,60 +1,78 @@
 # Product roadmap
 
-**Active work:** Acquire polish and MCP hardening ([`../plans/mcp-implementation.md`](../plans/mcp-implementation.md)).
+**v1 (shipped):** Embedded stack, companion **chat + RAG**, **Grow** (Acquire → Ingest → Train stub), **Agent** profile, **voices**, **Runtime** for `llm-chat`, split **`llm-embed`**, and **MCP** in chat. No backlog item is required for a usable local companion.
 
-**MVP shipped:** chat, RAG, Agent, Personality, Acquire source kinds (file, URL, API, feed, git, SQLite).
+**Active work:** **v2.0 planning** — review stubs in [`../plans/v2-roadmap.md`](../plans/v2-roadmap.md). **Strategic frame:** Big Brain as **ECAN reference app** — implement and measure ECAN over time (see [`../design/ecan/README.md`](../design/ecan/README.md)).
+
+**v1 maintenance:** choose items from **Later** below as needed.
 
 | Doc | Role |
 |-----|------|
-| [`../plans/mvp-backlog.md`](../plans/mvp-backlog.md) | H0–H2 backlog |
-| [`../plans/acquire-sources-roadmap.md`](../plans/acquire-sources-roadmap.md) | Spec |
+| [`../plans/mvp-backlog.md`](../plans/mvp-backlog.md) | Acquire/MCP history (all v1 items **done**) |
+| [`../plans/acquire-sources-roadmap.md`](../plans/acquire-sources-roadmap.md) | Acquire source specs (reference) |
 | [`../design/acquire-sources.md`](../design/acquire-sources.md) | Types + API |
+| [`../plans/mcp-implementation.md`](../plans/mcp-implementation.md) | MCP delivery checklist (**complete**) |
+| [`../plans/v2-roadmap.md`](../plans/v2-roadmap.md) | **v2.0 program** (planning) |
 
-## Shipped (Acquire)
+## v2.0 (planning — not shipped)
 
-- **Files:** `.txt`, `.md`, `.pdf`, `.doc`, `.docx` (UI tab: **Files**)
-- URL (HTML snapshot), **RSS/Atom feed** snapshot, **GitHub repo** archive snapshot, SQLite per-table extract, **REST API** JSON snapshot (v1)
-- Ingest wizard, RAG, runtime orchestration
+| Track | Summary | Stub |
+|-------|---------|------|
+| **v2.0-A** | More example **domain knowledge** sample packs + seeding | [`../design/v2-sample-datasets.md`](../design/v2-sample-datasets.md) |
+| **v2.0-B** | More example **personalities (voices)** + seed / UI | [`../design/v2-personality-presets.md`](../design/v2-personality-presets.md) |
+| **v2.0-C** | **ECAN reference** — core stack shipped; **finish spec E2E (Phases A–E)** before publish; **last:** public repo + Zenodo URL | [`../plans/ecan-reference-implementation.md`](../plans/ecan-reference-implementation.md), [`../docs/ecan-mapping.md`](../docs/ecan-mapping.md), [`../design/ecan/ecan-framework-specification-v1.1.pdf`](../design/ecan/ecan-framework-specification-v1.1.pdf) |
 
-## H2 — REST API snapshot (v1 shipped)
+Finalize requirements in each stub, then replace this table with acceptance criteria and ship order.
 
-- `kind: api` — GET JSON, SSRF-safe fetch, optional request `headers[]`
-- Normalized text artifact → ingest
-- Mock: `npm run fixtures:api` → `http://127.0.0.1:9081/v1/crops`
+## Shipped — companion & chat
 
-## H4 — RSS / Atom feed (v1 shipped)
+- Streaming chat; **Knowledge** per tab; multi-dataset RAG; excerpt footer
+- Agent: base instructions, attached datasets, focus datasets, temperature, default MCP ids
+- **Personalities / voices** (Standard, Storyteller, custom descriptions; LoRA train path)
+- Product how-to RAG (e.g. six-step PDF checklist) with numbered-list prompting
 
-- `kind: feed` — on-demand snapshot; optional headers; `maxEntries`
-- Mock: `npm run fixtures:feed` → `http://127.0.0.1:9082/ag-updates.rss.xml`
+## Shipped — Grow & ingest
 
-## H5 — GitHub repo (v1 shipped)
+- **Acquire:** file (`.txt`, `.md`, `.pdf`, `.doc`, `.docx`), URL, REST **API** snapshot, **RSS/Atom** feed, **GitHub** archive, **SQLite** table extract
+- **Ingest:** parse suggest, preview, per-source approve, ingest jobs, WebSocket progress
+- **Bulk ingest** and **bulk re-ingest** (default chunking) on **Grow → Ingest**
+- Chroma per dataset; re-ingest replaces vectors per `sourceId`; embed-dimension mismatch recovery
 
-- `kind: git` — archive fetch from `github.com` / `codeload.github.com` only; optional headers for private repos
-- `npm run test:git-snapshot`
+## Shipped — runtime & models
 
-## H6 — MCP tools
+- Compose: **Chroma**, **`llm-chat`** (8081), **`llm-embed`** (8082, nomic, `trust-remote-code`)
+- API `LLM_URL` / `EMBED_URL`; `RAG_EMBED_LOCAL` optional CPU MiniLM fallback
+- Settings → **Runtime:** chat LLM start/stop/restart, manifest verify, embed health in status
+- Design: [`../design/embed-runtime.md`](../design/embed-runtime.md), [`docker-stack.md`](../design/docker-stack.md)
 
-| Item | Status |
-|------|--------|
-| **M1 — Configure & probe** | Shipped — **Configure → Tools & MCP** (`/settings/mcp`); stdio CRUD + Test (`list_tools`) |
-| **M2 — Chat tool loop** | Shipped — enabled stdio servers join chat; SSE tool events + collapsible UI |
-| **M3 — Per-chat toggles** | Shipped — **Tools for this chat** + IndexedDB per tab |
-| **M4 — HTTP MCP + polish** | Shipped — HTTP transport, import JSON, agent default MCP ids |
+## Shipped — MCP (H6)
 
-Implementation: [`../plans/mcp-implementation.md`](../plans/mcp-implementation.md)
+| Milestone | Status |
+|-----------|--------|
+| M1 — Configure & probe | **Configure → Tools & MCP**; stdio CRUD + test |
+| M2 — Chat tool loop | Tool calls in chat; SSE activity UI |
+| M3 — Per-chat toggles | **Tools for this chat** + IndexedDB per tab |
+| M4 — HTTP MCP + defaults | HTTP transport, JSON import, agent default MCP ids |
+| M5 — Runtime pool | Warm pool; reconnect on config change |
 
-## Shipped — split inference (`llm-chat` + `llm-embed`)
+Details: [`../plans/mcp-implementation.md`](../plans/mcp-implementation.md)
 
-- Compose services **`llm-chat`** (8081) and **`llm-embed`** (8082); API `LLM_URL` vs `EMBED_URL`
-- Design: [`../design/embed-runtime.md`](../design/embed-runtime.md)
+## Shipped — train (stub)
 
-## Later
+- Voice dataset copilot, export JSONL, `compose --profile train`, merge/import paths
+- Not required for RAG; behavior SFT remains optional / out-of-band
 
-- Runtime UI start/stop for `llm-embed`; optional CPU-only embed profile
-- API secrets store, POST methods, richer pagination
-- URL Readability, shallow site crawl (add checkbox to crawl for current URL acquisition), PDF OCR
+## Later (unscheduled)
+
+- **ECAN chat indicators** — **v1 + v1.1 shipped** (pre-turn 400 risk, delegation scope, NCP arm labels, savings fallback); optional NCP-E energy **tooltip** only — [`../design/ecan-savings-ui.md`](../design/ecan-savings-ui.md)
+- Runtime UI start/stop for **`llm-embed`**; tighter CPU-only embed profile UX
+- API secrets store (headers/auth for `kind: api`); POST methods; richer pagination
+- URL Readability, shallow site crawl; **PDF OCR** for scanned documents
+- Chat UI polish: API/PDF page citations, multi-page URL defaults
+- MCP: OAuth broker, per-tool approval persistence
 - Multi-user auth
+- SQLite join inference (still **out of scope** — see below)
 
 ## Removed from scope
 
-**SQLite join inference** — not planned; SQLite stays upload → list tables → build ingest text only.
+**SQLite join inference** — not planned. SQLite stays upload → list tables → build ingest text only.

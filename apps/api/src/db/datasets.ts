@@ -59,7 +59,11 @@ export function getDatasetById(id: string): Dataset | undefined {
 }
 
 export function createDataset(input: CreateDatasetRequest): Dataset {
-  const id = randomUUID();
+  if (input.id) {
+    const existing = getDatasetById(input.id);
+    if (existing) return existing;
+  }
+  const id = input.id ?? randomUUID();
   const now = new Date().toISOString();
   const vectorCollectionName = `dataset_${id}`;
   const parseProfileId = input.parseProfileId ?? null;

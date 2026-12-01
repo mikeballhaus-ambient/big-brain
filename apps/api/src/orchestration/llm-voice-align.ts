@@ -1,7 +1,11 @@
 import path from "node:path";
 import type { FastifyBaseLogger } from "fastify";
 import type { Env } from "../env.js";
-import { invalidateLlmModelCache, preferredLlmModelId } from "../llm/chat-model-id.js";
+import {
+  invalidateLlmModelCache,
+  preferredLlmModelId,
+  VOICE_LORA_MODULE_NAME,
+} from "../llm/chat-model-id.js";
 import { warmupLlmChat } from "../llm/warmup.js";
 import { probeLlm } from "../probes.js";
 import { getVoiceTrainingConfig } from "../training/voice-config-store.js";
@@ -26,22 +30,30 @@ function voiceArtifactsReady(env: Env): boolean {
   return false;
 }
 
-/** True when voice-config expects an overlay but the running vLLM does not expose that model id. */
+function loadedModels(probe: Awaited<ReturnType<typeof probeLlm>>): string[] {
+  return probe.ok && "models" in probe && probe.models ? probe.models : [];
+}
+
+/** True when llm-chat compose overlays must be recreated to match voice-config. */
 export async function needsVoiceOverlayAlignment(env: Env): Promise<boolean> {
   const voice = getVoiceTrainingConfig(env);
-  if (voice.mode === "off") return false;
+  const probe = await probeLlm(env.LLM_URL);
+  const models = loadedModels(probe);
+  if (voice.mode === "off") {
+    if (!probe.ok) return false;
+    return models.includes(VOICE_LORA_MODULE_NAME);
+  }
+
   if (!voiceArtifactsReady(env)) return false;
 
   const preferred = preferredLlmModelId(env);
-  const probe = await probeLlm(env.LLM_URL);
   if (!probe.ok) return true;
-  const models = "models" in probe && probe.models ? probe.models : [];
   return !models.includes(preferred);
 }
 
 /**
  * After `npm run dev:infra` (plain llm) or a stale container, recreate llm with voice overlays
- * when `data/training/voice-config.json` is adapter/merged and artifacts exist.
+ * when voice training config (SQLite `voice_training_config`) is adapter/merged and artifacts exist.
  */
 export async function ensureLlmVoiceOverlayOnBoot(
   env: Env,

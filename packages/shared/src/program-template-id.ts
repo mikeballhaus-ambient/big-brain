@@ -1,0 +1,1 @@
+export { suggestProgramTemplateCompetenceId } from "./competence-id.js";

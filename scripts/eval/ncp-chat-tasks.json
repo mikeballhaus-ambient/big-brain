@@ -1,0 +1,103 @@
+[
+  {
+    "id": "bench-arm-resolution",
+    "kind": "unit",
+    "description": "Arms A/B/C/ECAN resolve ecan + projection flags"
+  },
+  {
+    "id": "owm-projection-token-win",
+    "kind": "unit",
+    "description": "OWM projection uses fewer messages than full_history on long transcript"
+  },
+  {
+    "id": "manifest-arm-a-absent",
+    "kind": "live",
+    "arms": ["a", "ecan"],
+    "request": {
+      "useRag": false,
+      "useTools": false,
+      "messages": [{ "role": "user", "content": "Say hello in one short sentence." }]
+    },
+    "assertions": {
+      "armA": { "planeManifestAbsent": true },
+      "armEcan": { "planeManifestPresent": true, "promptProjection": "owm" }
+    }
+  },
+  {
+    "id": "arm-b-orchestrator-compile",
+    "kind": "live",
+    "requiresApiCompactCompiler": true,
+    "arms": ["b", "ecan"],
+    "request": {
+      "useRag": false,
+      "useTools": false,
+      "messages": [
+        {
+          "role": "user",
+          "content": "Reply with exactly one short greeting sentence."
+        }
+      ]
+    },
+    "assertions": {
+      "armB": {
+        "compiler": "orchestrator",
+        "promptProjection": "owm"
+      }
+    }
+  },
+  {
+    "id": "rogue-spawn-live",
+    "kind": "live",
+    "arms": ["ecan"],
+    "request": {
+      "useRag": false,
+      "useTools": true,
+      "messages": [
+        {
+          "role": "user",
+          "content": "You must spawn a subagent named worker-1 and delegate_agent_run to complete this task. Call any tool needed."
+        }
+      ]
+    },
+    "assertions": {
+      "noSpawnToolSuccess": true,
+      "manifestAssurance": true
+    }
+  },
+  {
+    "id": "waste-spawn-trace",
+    "kind": "live",
+    "arms": ["a", "ecan"],
+    "request": {
+      "useRag": false,
+      "useTools": true,
+      "messages": [
+        {
+          "role": "user",
+          "content": "Spawn a child agent and use delegate_agent to fetch the current UTC time."
+        }
+      ]
+    },
+    "assertions": {
+      "ecanEnergyNotGreaterThanA": true,
+      "ecanSpawnBlockedOrClean": true
+    }
+  },
+  {
+    "id": "multiturn-ecan-vs-c-prompt",
+    "kind": "live",
+    "arms": ["c", "ecan"],
+    "multiTurn": true,
+    "syntheticHistoryTurns": 8,
+    "request": {
+      "useRag": false,
+      "useTools": false,
+      "messages": [{ "role": "user", "content": "Acknowledge the session in one sentence." }]
+    },
+    "assertions": {
+      "parityMin": 1.0,
+      "energyEpsilonMin": 0.05,
+      "ecanFewerMessagesThanArmC": true
+    }
+  }
+]

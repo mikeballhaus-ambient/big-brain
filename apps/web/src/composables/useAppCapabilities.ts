@@ -20,6 +20,12 @@ export function useAppCapabilities() {
             available: true,
             unavailableMessage: undefined,
           },
+          ecan: {
+            referenceEnabled: false,
+            labApiEnabled: false,
+            ncpBenchmarkMode: false,
+            visible: false,
+          },
         };
       } finally {
         loading.value = false;

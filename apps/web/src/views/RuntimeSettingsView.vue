@@ -24,7 +24,13 @@ import {
   type RuntimeStatus,
 } from "@/api/runtime";
 import { fetchTrainingStatus } from "@/api/training";
-import type { VoiceTrainingStatus } from "@big-brain/shared";
+import { fetchVoices } from "@/api/voices";
+import {
+  activePersonalityLabel,
+  voiceTrainingModeHint,
+  type VoiceRegistry,
+  type VoiceTrainingStatus,
+} from "@big-brain/shared";
 import { useAppCapabilities } from "@/composables/useAppCapabilities";
 import { useRuntimeStore } from "@/stores/runtime";
 
@@ -47,6 +53,16 @@ const loading = ref(false);
 const manifestVerify = ref<ManifestVerify | null>(null);
 const verifyBusy = ref(false);
 const voiceTraining = ref<VoiceTrainingStatus | null>(null);
+const voiceRegistry = ref<VoiceRegistry | null>(null);
+
+const customVoiceActiveLabel = computed(() =>
+  activePersonalityLabel(voiceRegistry.value, voiceTraining.value?.config ?? null),
+);
+
+const customVoiceModeHint = computed(() => {
+  const mode = voiceTraining.value?.config.mode ?? "off";
+  return voiceTrainingModeHint(mode);
+});
 
 const activeVariant = computed(() => {
   if (!variants.value || !config.value) return null;
@@ -68,16 +84,18 @@ async function refresh() {
   loading.value = true;
   error.value = null;
   try {
-    const [s, c, v, tr] = await Promise.all([
+    const [s, c, v, tr, voices] = await Promise.all([
       fetchRuntimeStatus(),
       fetchRuntimeConfig(),
       fetchChatVariants(),
       fetchTrainingStatus().catch(() => null),
+      fetchVoices().catch(() => null),
     ]);
     status.value = s;
     config.value = c;
     variants.value = v;
     voiceTraining.value = tr;
+    voiceRegistry.value = voices;
     runtimeStore.applyProbedStatus(s);
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Failed to load runtime";
@@ -203,13 +221,8 @@ function formatEvent(e: WsEvent) {
         <template v-if="voiceTraining">
           <p class="m-0 text-sm text-muted-color">
             Active:
-            <strong class="text-color">
-              {{
-                voiceTraining.config.mode === "merged"
-                  ? "Trained custom voice"
-                  : "Standard voice"
-              }}
-            </strong>
+            <strong class="text-color">{{ customVoiceActiveLabel }}</strong>
+            <span class="text-muted-color"> · {{ customVoiceModeHint }}</span>
           </p>
           <p class="m-0 mt-2 text-sm text-muted-color">
             Personality changes restart the model automatically when you save on Agent.

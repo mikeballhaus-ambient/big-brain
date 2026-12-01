@@ -25,7 +25,7 @@ Texts were produced from [Standard Ebooks](https://standardebooks.org/) HTML (pu
 
 ## Big Brain guide
 
-Markdown fixtures under `fixtures/knowledge/` — **`guide/`** (10 chapters: start, navigation, acquire, ingest, RAG, architecture, runtime, train, security, FAQ), plus overview, ingest summary, companion, **`troubleshooting.md`**, checklist.
+Markdown fixtures under `fixtures/knowledge/` — **`guide/`** (10 chapters: start, navigation, acquire, ingest, RAG, architecture, runtime, train, security, FAQ), plus **`README.md`**, overview, **`ingest-pipeline.md`**, companion, **`troubleshooting.md`**, checklist (**17** files in `big-brain-guide/catalog.json`).
 
 ## Storyteller vs Train
 

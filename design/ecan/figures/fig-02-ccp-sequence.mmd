@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant U as User
+  participant O as Orchestrator
+  participant P0 as P0 Lexical
+  participant P1 as P1 Semantic
+  participant P2 as P2 Procedural
+  participant W as P3 OWM
+
+  U->>O: message
+  O->>P0: compile
+  P0->>O: CompetenceProgram
+  O->>O: P4 validate
+  O->>W: read
+  O->>P1: retrieve
+  O->>P2: tools
+  O->>P0: render + evidence
+  P0->>O: stream
+  O->>W: commit
+  O->>U: reply

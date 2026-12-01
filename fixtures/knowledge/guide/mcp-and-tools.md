@@ -19,7 +19,7 @@ Big Brain connects to **user-configured MCP servers** (stdio or HTTP) from the A
 - **SQLite (app database)** — read-only queries on `data/db/big-brain.sqlite`
 - **Fetch (web URL)** — one-off HTTPS fetch (not RAG ingest)
 
-Preset rows are stored in `data/mcp-servers.json`. Boot may seed or repair presets (e.g. SQLite via `mcp-server-sqlite-npx`).
+Preset MCP servers are stored in SQLite table `mcp_servers` inside `data/db/big-brain.sqlite`. On first boot, `data/mcp-servers.json` is imported once if present. Boot may seed or repair presets (e.g. SQLite via `mcp-server-sqlite-npx`).
 
 ## Runtime pool
 

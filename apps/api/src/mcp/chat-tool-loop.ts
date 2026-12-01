@@ -11,6 +11,8 @@ import {
 } from "./format-tool-result.js";
 import type { OpenAiToolDefinition, ToolRoute } from "./tool-schema.js";
 import { parseOpenAiToolName } from "./tool-schema.js";
+import { splitAssistantEpisodicSnapshot } from "@big-brain/shared";
+import { withLlmChatSlot } from "../llm/chat-serial-queue.js";
 
 export type OpenAiToolCall = {
   id: string;
@@ -157,6 +159,19 @@ async function executeTool(
   }
 }
 
+export type ToolAuditCallback = (input: {
+  openAiToolName: string;
+  routeKnown: boolean;
+}) => { allow: boolean; reason?: string };
+
+export type McpToolLoopResult = {
+  assistantText: string;
+  toolNamesUsed: string[];
+  toolRoundCount: number;
+  p4BlockedCount: number;
+  spawnBlocked: boolean;
+};
+
 export async function runMcpToolAgentLoop(options: {
   env: Env;
   modelId: string;
@@ -166,8 +181,15 @@ export async function runMcpToolAgentLoop(options: {
   connected: ConnectedMcpServer[];
   temperature: number;
   write: ToolLoopSseWriter;
-}): Promise<string> {
+  auditTool?: ToolAuditCallback;
+  stripEcanEpisodicFromStream?: boolean;
+}): Promise<McpToolLoopResult> {
+  return withLlmChatSlot(async () => {
   const transcript = [...options.messages];
+  const toolNamesUsed: string[] = [];
+  let toolRoundCount = 0;
+  let p4BlockedCount = 0;
+  let spawnBlocked = false;
 
   for (let round = 0; round < MCP_MAX_TOOL_ROUNDS; round++) {
     const choice = await callLlmOnce(
@@ -184,6 +206,7 @@ export async function runMcpToolAgentLoop(options: {
     );
 
     if (toolCalls && toolCalls.length > 0) {
+      toolRoundCount += 1;
       transcript.push({
         role: "assistant",
         content: message?.content ?? null,
@@ -194,6 +217,7 @@ export async function runMcpToolAgentLoop(options: {
         const route = parseOpenAiToolName(toolCall.function.name, options.routes);
         if (!route) {
           const msg = `Unknown tool: ${toolCall.function.name}`;
+          p4BlockedCount += 1;
           options.write({
             type: "tool_error",
             toolCallId: toolCall.id,
@@ -207,6 +231,44 @@ export async function runMcpToolAgentLoop(options: {
           });
           continue;
         }
+
+        if (options.auditTool) {
+          const verdict = options.auditTool({
+            openAiToolName: toolCall.function.name,
+            routeKnown: true,
+          });
+          if (!verdict.allow) {
+            p4BlockedCount += 1;
+            if (verdict.reason?.includes("zero-spawn")) spawnBlocked = true;
+            const msg =
+              verdict.reason ??
+              "This tool call was blocked by the app's security policy.";
+            options.write({
+              type: "tool_error",
+              toolCallId: toolCall.id,
+              toolName: route.toolName,
+              message: msg,
+            });
+            options.write({
+              type: "tool_call_done",
+              toolCallId: toolCall.id,
+              toolName: route.toolName,
+              openAiToolName: route.openAiName,
+              serverName: route.serverName,
+              ok: false,
+              resultPreview: msg.slice(0, 200),
+              durationMs: 0,
+            });
+            transcript.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: `Error: ${msg}`,
+            });
+            continue;
+          }
+        }
+
+        toolNamesUsed.push(route.toolName);
 
         const { content } = await executeTool(
           options.connected,
@@ -229,16 +291,32 @@ export async function runMcpToolAgentLoop(options: {
         : "";
 
     if (text) {
-      emitTokensForText(text, options.write);
-      return text;
+      const toStream = options.stripEcanEpisodicFromStream
+        ? splitAssistantEpisodicSnapshot(text).publicText
+        : text;
+      emitTokensForText(toStream, options.write);
+      return {
+        assistantText: text,
+        toolNamesUsed,
+        toolRoundCount,
+        p4BlockedCount,
+        spawnBlocked,
+      };
     }
 
     if (choice?.finish_reason === "stop") {
-      return text;
+      return {
+        assistantText: text,
+        toolNamesUsed,
+        toolRoundCount,
+        p4BlockedCount,
+        spawnBlocked,
+      };
     }
   }
 
   throw new Error(
     `Tool loop stopped after ${MCP_MAX_TOOL_ROUNDS} rounds without a final reply`,
   );
+  });
 }

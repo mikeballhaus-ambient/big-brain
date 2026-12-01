@@ -57,9 +57,16 @@ export async function applyPersonalityPreset(client, presetIdOverride) {
   }
 
   const presetId =
-    presetIdOverride?.trim() ||
-    process.env.SAMPLE_PERSONALITY?.trim() ||
-    presetsDoc.defaultPresetId;
+    presetIdOverride?.trim() || process.env.SAMPLE_PERSONALITY?.trim() || null;
+
+  if (!presetId) {
+    await client.apiJson("POST", "/api/v1/voices/use-default");
+    console.log(
+      "\nActive personality: Standard voice (set SAMPLE_PERSONALITY=storyteller to activate a sample preset).",
+    );
+    return;
+  }
+
   const preset = presetsDoc.presets.find((p) => p.id === presetId);
   if (!preset) {
     console.warn("Unknown personality preset:", presetId);

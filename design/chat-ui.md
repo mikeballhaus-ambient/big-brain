@@ -1,6 +1,6 @@
 # Chat UI
 
-**Product model:** One **agent** in chat — not a persona picker. Knowledge **grows** via datasets and RAG ([`configuration-journey.md`](configuration-journey.md)). **Chat base model variant** (`light` / `balanced` / `quality`) is chosen in **Settings → Runtime** for GPU fit ([`../docs/gpu-model-tiers.md`](../docs/gpu-model-tiers.md)) — **not** in the composer and **not** multiple agents.
+**Product model:** One **agent** in chat — not a persona picker. Knowledge **grows** via datasets and RAG ([`configuration-journey.md`](configuration-journey.md)). **Chat base model variant** (`light` / `balanced` / `quality`) is chosen in **Configure → Runtime** for GPU fit ([`../docs/gpu-model-tiers.md`](../docs/gpu-model-tiers.md)) — **not** in the composer and **not** multiple agents.
 
 **URLs and files are not pasted into chat.** Users add sources in **Grow brain** / **Datasets** (Acquire: file or URL), approve ingest, then chat uses RAG — the composer is questions only.
 
@@ -42,7 +42,7 @@ Optional later: collapsible **session list** in a drawer — not multiple agents
 ## Provider errors
 
 - Friendly message if runtime LLM unhealthy
-- Link to Settings → Runtime
+- Link to Configure → Runtime
 
 **Send** is disabled while `useServerProcessingActive()` is true (app-wide jobs in the status floater, LLM restart, or LLM unreachable).
 

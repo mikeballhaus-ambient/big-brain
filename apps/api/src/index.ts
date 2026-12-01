@@ -4,6 +4,7 @@ import multipart from "@fastify/multipart";
 import websocket from "@fastify/websocket";
 import { loadEnv } from "./env.js";
 import { registerChatRoutes } from "./routes/chat.js";
+import { registerEcanRoutes } from "./routes/ecan.js";
 import { registerRuntimeRoutes } from "./routes/runtime.js";
 import { registerWsRoutes } from "./routes/ws.js";
 import { registerOperationRoutes } from "./routes/operations.js";
@@ -17,15 +18,22 @@ import { registerFeedSourceRoutes } from "./routes/feed-sources.js";
 import { registerGitSourceRoutes } from "./routes/git-sources.js";
 import { registerSqliteSourceRoutes } from "./routes/sqlite-sources.js";
 import { registerCompanionRoutes } from "./routes/companion.js";
+import { registerSessionTodoRoutes } from "./routes/session-todos.js";
+import { registerSessionDelegationRoutes } from "./routes/session-delegations.js";
 import { registerTrainingRoutes } from "./routes/training.js";
 import { registerVoiceRoutes } from "./routes/voices.js";
 import { registerCapabilityRoutes } from "./routes/capabilities.js";
 import { registerMcpServerRoutes } from "./routes/mcp-servers.js";
-import { getCompanion } from "./companion-store.js";
+import { ensureCompanionProfileReady, getCompanion } from "./companion-store.js";
+import { ensureVoiceRegistryReady } from "./training/voice-registry-store.js";
+import { ensureVoiceTrainingConfigReady } from "./training/voice-config-store.js";
 import { ensureDefaultMcpServers } from "./mcp/mcp-store.js";
+import { ensureEcanLabPolicyReady } from "./ecan/ecan-lab-store.js";
+import { ensureCompetenceCatalogReady } from "./ecan/competence-catalog.js";
 import {
   ensureDefaultStandardVoice,
   ensureStandardVoiceActiveWhenIdle,
+  reconcileVoiceModeWhenStandardActive,
 } from "./training/ensure-standard-voice.js";
 import { initDb } from "./db/init.js";
 import { repairIngestJobsFromChroma } from "./db/repair-ingest-jobs.js";
@@ -36,14 +44,22 @@ import { mcpRuntimePool } from "./mcp/mcp-runtime-pool.js";
 const env = loadEnv();
 
 initDb(env.DATA_DIR);
+ensureEcanLabPolicyReady(env);
+ensureCompetenceCatalogReady(env);
 const mcpSeeded = ensureDefaultMcpServers(env);
 if (mcpSeeded.length > 0) {
   console.log(`[big-brain] seeded MCP presets: ${mcpSeeded.join(", ")}`);
 }
+ensureVoiceRegistryReady(env);
+ensureVoiceTrainingConfigReady(env);
+ensureCompanionProfileReady(env);
 ensureDefaultStandardVoice(env);
 getCompanion(env);
 if (ensureStandardVoiceActiveWhenIdle(env)) {
   console.log("[big-brain] activated Standard voice (default personality)");
+}
+if (reconcileVoiceModeWhenStandardActive(env)) {
+  console.log("[big-brain] reset voice training mode to off (Standard personality)");
 }
 try {
   await repairIngestJobsFromChroma(env);
@@ -63,6 +79,9 @@ await registerRuntimeRoutes(app, env);
 await registerOperationRoutes(app);
 await registerWsRoutes(app);
 await registerChatRoutes(app, env);
+await registerSessionTodoRoutes(app, env);
+await registerSessionDelegationRoutes(app, env);
+await registerEcanRoutes(app, env);
 await registerDatasetRoutes(app, env);
 await registerIngestJobRoutes(app);
 await registerSourceRoutes(app, env);

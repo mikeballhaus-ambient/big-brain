@@ -1,14 +1,19 @@
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faBrain,
+  faBook,
+  faChartLine,
   faCircleInfo,
+  faTimeline,
   faHouse,
+  faSliders,
   faCloudArrowDown,
   faComments,
   faDatabase,
   faLayerGroup,
   faMasksTheater,
   faPlug,
+  faRoute,
   faServer,
   faTable,
   faUserGear,
@@ -29,6 +34,11 @@ const byRouteName: Record<string, IconDefinition> = {
   "mcp-servers": faPlug,
   runtime: faServer,
   about: faCircleInfo,
+  "ecan-configure": faSliders,
+  "ecan-reports": faChartLine,
+  "ecan-sessions": faTimeline,
+  "ecan-catalog": faBook,
+  "ecan-turns": faRoute,
 };
 
 export function headerIconForRoute(

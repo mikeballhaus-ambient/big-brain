@@ -16,8 +16,8 @@ Big Brain uses a small set of routes. Everything configuration-related funnels t
 | `/grow/ingest/:sourceId?` | Grow → Ingest | Suggest, preview, approve indexing |
 | `/personality` | Personality | Personalities, Train voices (LoRA), chat style |
 | `/settings/mcp` | Tools & MCP | Add/test MCP servers; global enable |
-| `/settings/runtime` | Runtime | LLM health, manifest verify, start/stop embedded model |
-| `/settings/about` | About | Version / product info |
+| `/configure/runtime` | Runtime (Configure) | LLM health, manifest verify, start/stop embedded model |
+| `/about` | About | Version / product info |
 
 Legacy redirects: `/companion`, `/agents` → `/agent`; `/grow/train` → `/personality`.
 
@@ -69,7 +69,7 @@ Acquire **never** writes vectors by itself.
 - **Train** — Prepare → Train → Install → Use on Agent.
 - **Use default** on Agent activates **Standard** voice; base instructions stay on Instructions tab.
 
-## Settings → Runtime
+## Configure → Runtime
 
 - Shows Chroma and LLM reachability from the API’s perspective.
 - **Verify manifest** — checks configured model ids against disk/cache.

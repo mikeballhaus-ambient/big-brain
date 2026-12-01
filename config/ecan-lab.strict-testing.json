@@ -1,0 +1,18 @@
+{
+  "ecanReference": true,
+  "compactCompiler": true,
+  "assuranceProfile": "high-assurance",
+  "ncpBenchmarkMode": true,
+  "defaultNcpBenchArm": "ecan",
+  "chatApplyDefaultBenchArm": false,
+  "subAgentPolicy": {
+    "gateEnabled": true,
+    "briefGateLevel": "strict",
+    "requireChildProgramTemplate": true,
+    "allowedChildTemplateIds": ["bb.program.delegate-child.v1"],
+    "defaultChildProgramTemplateId": "bb.program.delegate-child.v1",
+    "maxChildTurnsCap": 5,
+    "maxActiveDelegationsPerParent": 3,
+    "requireTodoTitleMatch": true
+  }
+}

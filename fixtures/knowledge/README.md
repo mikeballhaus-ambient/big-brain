@@ -4,7 +4,7 @@ Curated sources for **Acquire → Ingest → RAG** manual QA, **`npm run seed:sa
 
 ## Big Brain guide (`guide/`)
 
-Eleven `guide/` chapters plus overview/troubleshooting in the **Big Brain guide** pack — `fixtures/sample-packs/big-brain-guide/catalog.json` (15 sources). Eval markers: `FIXTURE-GUIDE-*`, `FIXTURE-GUIDE-PDF-STEPS`, `FIXTURE-TROUBLESHOOT-3n7q`. Repo-only `ingest-pipeline.md` is **not** in that catalog.
+Eleven `guide/` chapters plus overview, **`README.md`**, **`ingest-pipeline.md`**, companion/troubleshooting/checklist in the **Big Brain guide** pack — `fixtures/sample-packs/big-brain-guide/catalog.json` (**17** file sources). Eval markers: `FIXTURE-GUIDE-*`, `FIXTURE-GUIDE-PDF-STEPS`, `FIXTURE-TROUBLESHOOT-3n7q`.
 
 ## Supported in v1
 

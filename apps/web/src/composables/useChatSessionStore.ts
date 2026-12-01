@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import type { NcpBenchArm } from "@big-brain/shared";
 import {
   chatDb,
   type ChatSessionRecord,
@@ -14,6 +15,7 @@ export type SessionChatScopeSettings = {
   ragEnabled: boolean;
   enabledMcpServerIds?: string[];
   mcpToolsEnabled?: boolean;
+  ncpBenchArm?: NcpBenchArm;
 };
 
 /** Serialize per-tab RAG/MCP scope writes. */
@@ -54,6 +56,44 @@ export async function createSession(): Promise<ChatSessionRecord> {
   return record;
 }
 
+export async function createDelegatedChatSession(input: {
+  title: string;
+  delegationId: string;
+  parentSessionId: string;
+  taskBrief: string;
+  childDatasetIds: string[];
+  childMcpServerIds: string[];
+  ragEnabled: boolean;
+}): Promise<ChatSessionRecord> {
+  const now = Date.now();
+  const userMessage: StoredChatMessage = {
+    id: crypto.randomUUID(),
+    role: "user",
+    content: input.taskBrief,
+    createdAt: now,
+  };
+  const record: ChatSessionRecord = {
+    id: crypto.randomUUID(),
+    title: input.title.slice(0, 120) || "Delegated task",
+    createdAt: now,
+    updatedAt: now,
+    messages: [userMessage],
+    enabledDatasetIds: input.childDatasetIds,
+    enabledMcpServerIds: input.childMcpServerIds,
+    ragEnabled: input.ragEnabled,
+    mcpToolsEnabled: input.childMcpServerIds.length > 0,
+    delegationMeta: {
+      delegationId: input.delegationId,
+      parentSessionId: input.parentSessionId,
+      taskBrief: input.taskBrief,
+      scopesLocked: true,
+    },
+  };
+  await chatDb.sessions.add(record);
+  await refreshSessionList();
+  return record;
+}
+
 /** Deletes session; returns id to open next (new session if none left). */
 export async function deleteSession(id: string): Promise<string> {
   await chatDb.sessions.delete(id);
@@ -88,6 +128,22 @@ async function saveSessionChatScopes(
     ragEnabled: settings.ragEnabled,
     enabledMcpServerIds: settings.enabledMcpServerIds,
     mcpToolsEnabled: settings.mcpToolsEnabled,
+    ncpBenchArm: settings.ncpBenchArm,
+    updatedAt: Date.now(),
+  });
+  await refreshSessionList();
+}
+
+/** Pre-stream chat 400 (P4 scope, program audit, HA catalog, etc.). */
+export async function recordSessionPreTurnAuditFailure(
+  sessionId: string,
+): Promise<void> {
+  const existing = await chatDb.sessions.get(sessionId);
+  if (!existing) return;
+  const count = (existing.ecanPreTurnAuditFailures ?? 0) + 1;
+  await chatDb.sessions.put({
+    ...existing,
+    ecanPreTurnAuditFailures: count,
     updatedAt: Date.now(),
   });
   await refreshSessionList();
@@ -121,6 +177,7 @@ export function useChatSessionStore() {
     sessions,
     refreshSessionList,
     createSession,
+    createDelegatedChatSession,
     deleteSession,
     getSession,
     resolveDefaultSessionId,

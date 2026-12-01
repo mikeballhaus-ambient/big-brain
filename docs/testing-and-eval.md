@@ -11,6 +11,10 @@ Mock knowledge lives in [`fixtures/knowledge/`](../fixtures/knowledge/README.md)
 | SSRF | `npm run test:ssrf` — `scripts/test-ssrf.mjs` |
 | Compound attach | `addDatasetIds` never drops existing IDs |
 
+## NCP parity (ECAN §7)
+
+See [`ncp-benchmark.md`](ncp-benchmark.md) and **[`local-ecan-testing.md`](local-ecan-testing.md)** (Compose env + **ECAN lab** UI). **`npm run eval:ncp`** (unit); **`npm run eval:ncp -- --live`** with benchmark mode on. Arms **A / B / C / ECAN** via `ncpBenchArm` or lab defaults.
+
 ## RAG eval (Phase 2+)
 
 `npm run eval:rag` — reads `scripts/eval/golden-questions.json`, runs retrieval against companion `datasetIds` (no LLM judge).

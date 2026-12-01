@@ -51,11 +51,24 @@ export function createSeedClient(apiBase) {
     return apiJson("POST", `/api/v1/sources/${sourceId}/commit`, { chunking });
   }
 
-  async function ensureDataset(name) {
+  async function ensureDataset(name, stableId) {
     const { datasets } = await apiJson("GET", "/api/v1/datasets");
-    let dataset = datasets.find((d) => d.name === name);
+    let dataset = stableId
+      ? datasets.find((d) => d.id === stableId)
+      : undefined;
     if (!dataset) {
-      dataset = await apiJson("POST", "/api/v1/datasets", { name });
+      dataset = datasets.find((d) => d.name === name);
+    }
+    if (!dataset) {
+      const body = stableId ? { name, id: stableId } : { name };
+      dataset = await apiJson("POST", "/api/v1/datasets", body);
+    } else if (stableId && dataset.id !== stableId) {
+      console.warn(
+        `  note: dataset "${name}" id=${dataset.id} ≠ catalog stable id ${stableId}`,
+      );
+      console.warn(
+        "        ECAN competences use stable ids — delete this dataset and re-run seed:samples to align, or register competences in ECAN lab.",
+      );
     }
     return dataset;
   }
@@ -69,7 +82,10 @@ async function listDatasetSources(client, datasetId) {
 }
 
 export async function seedCatalog(client, catalog, packRoot) {
-  const dataset = await client.ensureDataset(catalog.datasetName);
+  const dataset = await client.ensureDataset(
+    catalog.datasetName,
+    catalog.datasetId,
+  );
   const existing = await listDatasetSources(client, dataset.id);
   const byLabel = new Map(existing.map((s) => [s.label, s]));
   const sourceIds = [];

@@ -1,7 +1,10 @@
 import {
   COMPANION_GLOBAL_BASE_PROMPT,
+  DEFAULT_STANDARD_VOICE_ID,
   STANDARD_VOICE_DESCRIPTION,
   buildVoiceSystemPrompt,
+  isStandardVoiceId,
+  resolveActiveVoiceIdForChat,
   stripVoicePersonalityBlock,
 } from "@big-brain/shared";
 import type { Env } from "../env.js";
@@ -30,7 +33,7 @@ export function getCompanionBaseSystemPrompt(env: Env): string {
 export function resolveActiveVoiceId(env: Env): string | null {
   const registry = listVoices(env);
   const config = getVoiceTrainingConfig(env);
-  return registry.activeVoiceId ?? config.activeVoiceId ?? null;
+  return resolveActiveVoiceIdForChat(registry, config);
 }
 
 /** Prompt sent to the LLM: base + active voice `description` (single personality source). */
@@ -73,7 +76,9 @@ export function activateVoicePersonality(
     companionBaseSystemPrompt: base,
   };
 
-  if (options?.adapterMode && voice.status === "ready") {
+  if (isStandardVoiceId(voiceId)) {
+    configPatch.mode = "off";
+  } else if (options?.adapterMode && voice.status === "ready") {
     configPatch.mode = "adapter";
     configPatch.adapterRelPath = voice.adapterRelPath;
     configPatch.mergedRelPath = voice.mergedRelPath;

@@ -1,0 +1,9 @@
+flowchart LR
+  subgraph ECAN
+    CCP[CCP turn cycle]
+    SPINE[SPINE planes P0-P4]
+    OWM[OWM store]
+    CCP --> SPINE
+    CCP --> OWM
+  end
+  NCP[NCP eval] -.-> ECAN

@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { useAppCapabilities } from "@/composables/useAppCapabilities";
+import { ECAN_FRAMEWORK_ZENODO_URL } from "@/lib/ecan-zenodo";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faBrain,
+  faBook,
+  faChartLine,
   faCloudArrowDown,
   faComments,
   faDatabase,
@@ -10,15 +15,24 @@ import {
   faLayerGroup,
   faMasksTheater,
   faPlug,
+  faRoute,
   faServer,
   faSliders,
+  faTimeline,
   faUserGear,
   faWandMagicSparkles,
+  faFlask,
 } from "@fortawesome/free-solid-svg-icons";
 import Button from "primevue/button";
 import Card from "primevue/card";
+import EcanDualGoalsCards from "@/components/EcanDualGoalsCards.vue";
 
 const router = useRouter();
+const { capabilities, loadCapabilities } = useAppCapabilities();
+
+onMounted(() => {
+  void loadCapabilities();
+});
 
 type SectionLink = {
   label: string;
@@ -34,7 +48,31 @@ type SectionCard = {
   links: SectionLink[];
 };
 
-const sections: SectionCard[] = [
+const ecanLabSection: SectionCard = {
+  title: "ECAN lab",
+  icon: faFlask,
+  blurb:
+    "Explore the reference implementation of ECAN—externalized cognition across retrieval, tools, working memory (OWM), and assurance gates.",
+  bullets: [
+    "Configuration, NCP reports, OWM sessions (checkpoints, todos, ledger)",
+    "Turn trace and signed MCP competence catalog",
+    "NCP benchmark arms in chat when lab mode is on",
+  ],
+  links: [
+    { label: "Configuration", to: { name: "ecan-configure" }, icon: faSliders },
+    { label: "Reports", to: { name: "ecan-reports" }, icon: faChartLine },
+    { label: "Sessions", to: { name: "ecan-sessions" }, icon: faTimeline },
+    { label: "Turn trace", to: { name: "ecan-turns" }, icon: faRoute },
+    { label: "Catalog", to: { name: "ecan-catalog" }, icon: faBook },
+    {
+      label: "Program templates",
+      to: { name: "ecan-catalog", query: { tab: "templates" } },
+      icon: faLayerGroup,
+    },
+  ],
+};
+
+const baseSections: SectionCard[] = [
   {
     title: "Chat",
     icon: faComments,
@@ -44,6 +82,7 @@ const sections: SectionCard[] = [
       "Knowledge and MCP toggles side by side—per chat tab",
       "RAG from datasets plus tool calls (time, data files, SQLite, URL fetch)",
       "Optional trained personality for tone and pacing",
+      "ECAN reference (when enabled): competence program, plane manifest, OWM commits per turn",
     ],
     links: [{ label: "Go to Chat", to: { name: "chat" } }],
   },
@@ -65,32 +104,30 @@ const sections: SectionCard[] = [
     title: "Configure",
     icon: faGear,
     blurb:
-      "Shape who the agent is, how it sounds, where its knowledge lives, and which MCP tools new chats start with.",
+      "Shape who the agent is, how it sounds, where its knowledge lives, which MCP tools new chats start with, and how the embedded LLM runs.",
     bullets: [
       "Agent: instructions, datasets, default MCP servers for new tabs",
       "Tools & MCP: add, test, and enable servers (stdio or HTTP)",
       "Personality: custom voices (describe, dataset, train, install)",
       "Datasets: list, detail, and management outside the grow flow",
+      "Runtime: start/stop LLM, verify models, Chroma health",
     ],
     links: [
       { label: "Agent", to: { name: "agent" }, icon: faUserGear },
       { label: "Tools & MCP", to: { name: "mcp-servers" }, icon: faPlug },
       { label: "Personality", to: { name: "personality" }, icon: faMasksTheater },
       { label: "Datasets", to: { name: "datasets" }, icon: faDatabase },
+      { label: "Runtime", to: { name: "runtime" }, icon: faServer },
     ],
-  },
-  {
-    title: "Settings",
-    icon: faSliders,
-    blurb: "Run the embedded stack locally: language model, vector store, and GPU-related options.",
-    bullets: [
-      "Start, stop, or restart the LLM service",
-      "Verify models and merged voice weights",
-      "See capability hints when GPU training is unavailable",
-    ],
-    links: [{ label: "Runtime", to: { name: "runtime" }, icon: faServer }],
   },
 ];
+
+const sections = computed(() => {
+  if (capabilities.value?.ecan.visible) {
+    return [...baseSections.slice(0, 2), ecanLabSection, ...baseSections.slice(2)];
+  }
+  return baseSections;
+});
 
 function go(to: { name: string }) {
   void router.push(to);
@@ -98,7 +135,7 @@ function go(to: { name: string }) {
 </script>
 
 <template>
-  <div class="max-w-3xl space-y-10 pb-8">
+  <div class="max-w-7xl space-y-10 pb-8">
     <header class="space-y-4 rounded-border border border-surface bg-surface-0 p-6 dark:border-surface-700 dark:bg-surface-900 md:p-8">
       <div class="flex items-start gap-4">
         <div
@@ -115,7 +152,26 @@ function go(to: { name: string }) {
             MCP tools to inspect your data folder, query app metadata, check the time, or fetch a
             live page when that helps. One agent, compounding knowledge, optional personality.
           </p>
-          <Button label="Start chatting" class="mt-5" @click="go({ name: 'chat' })" />
+          <p class="m-0 mt-4 text-base leading-relaxed text-muted-color">
+            <span class="font-medium text-color">ECAN</span>
+            — Externalized Cognition Attention Network — powers the optional reference stack. Each turn
+            follows the Competence Compiler Pattern: compile retrieval and tools, run policy gates,
+            execute, then commit durable state in
+            <abbr title="Offloaded Working Memory" class="no-underline">OWM</abbr>
+            instead of endlessly inflating chat history.
+          </p>
+          <EcanDualGoalsCards class="mt-4" />
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <Button label="Start chatting" @click="go({ name: 'chat' })" />
+            <a
+              :href="ECAN_FRAMEWORK_ZENODO_URL"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-10 items-center justify-center rounded-border border border-surface-200 bg-surface-0 px-3 text-sm font-medium text-primary no-underline transition-colors hover:bg-surface-100 dark:border-surface-600 dark:bg-surface-900 dark:hover:bg-surface-800"
+            >
+              ECAN v1.1 whitepaper (Zenodo)
+            </a>
+          </div>
         </div>
       </div>
     </header>
@@ -124,7 +180,7 @@ function go(to: { name: string }) {
       <h2 id="home-sections-heading" class="m-0 mb-4 text-lg font-semibold text-color">
         What each area does
       </h2>
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card
           v-for="section in sections"
           :key="section.title"

@@ -10,7 +10,7 @@
 
 ## One-line pitch
 
-**Big Brain** — companion chat app whose knowledge **grows additively** via stepped config: **Acquire → Ingest (RAG) → optional Train**. **Dev Container** (required) + **Docker Compose** runtime (**Chroma + `llm-chat` + `llm-embed`** — vLLM OpenAI API).
+**Big Brain** — companion chat app whose knowledge **grows additively** via stepped config: **Acquire → Ingest (RAG) → optional Train**. **First reference app for [ECAN](../design/ecan/whitepaper.md)** (proving ground for the framework + documented efficiency). **Tagline (internal):** *ECAN is the method; Big Brain is the proof.* **Dev Container** (required) + **Docker Compose** (**Chroma + `llm-chat` + `llm-embed`**).
 
 ---
 
@@ -37,7 +37,7 @@
 2. [`../docs/vision.md`](../docs/vision.md)
 3. [`../docs/devcontainer.md`](../docs/devcontainer.md) — assume user is **in** dev container
 4. [`../design/configuration-journey.md`](../design/configuration-journey.md)
-5. [`mvp-backlog.md`](mvp-backlog.md) — **Acquire backlog (H0–H2)**; summary [`../docs/roadmap.md`](../docs/roadmap.md)
+5. [`mvp-backlog.md`](mvp-backlog.md) — backlog history (H0–H6 done); summary [`../docs/roadmap.md`](../docs/roadmap.md)
 6. [`phase-1-scaffold.md`](phase-1-scaffold.md) — what Phase 1 delivered (checklist done)
 
 Deep dives: [`documentation-map.md`](documentation-map.md).
@@ -116,12 +116,13 @@ Diagrams: [`../docs/architecture.md`](../docs/architecture.md), [`../design/dock
 | Runtime | Start/stop **llm-chat**, embed health in status, **Verify manifest** |
 | Train stub | `compose.train.yml`, export JSONL |
 | `npm run eval:rag` | Golden retrieval script |
+| **ECAN reference (Phase 1)** | `BB_ECAN_REFERENCE=1` — P4 tool audit, OWM SQLite, plane manifest in chat — [`../docs/ecan-mapping.md`](../docs/ecan-mapping.md) |
 
 ### Next product work
 
-**Acquire connectors** — **H1 PDF extract**, then **H2 REST API** (SQLite join inference **parked**): [`../docs/roadmap.md`](../docs/roadmap.md), [`mvp-backlog.md`](mvp-backlog.md), [`acquire-sources-roadmap.md`](acquire-sources-roadmap.md).
+**v1 backlog is complete.** Active product planning: **v2.0** tracks in [`v2-roadmap.md`](v2-roadmap.md). v1 **Later** items remain in [`../docs/roadmap.md`](../docs/roadmap.md).
 
-Everything else from the original MVP backlog is **shipped or parked** unless you explicitly reopen it in chat.
+Reopen a parked item only by explicit decision (update `docs/roadmap.md` first).
 
 **Do not** implement behavior without updating `docs/` or `design/` when it changes product rules.
 
@@ -168,7 +169,7 @@ Spike used **LM Studio**; Big Brain uses **embedded llm-chat + llm-embed** inste
 
 ## Suggested first message in new chat
 
-> Read `plans/cursor-session-handoff.md` and `docs/roadmap.md`. I'm in the dev container. Start Acquire backlog **H1 (PDF)** from `plans/mvp-backlog.md`.
+> Read `plans/cursor-session-handoff.md` and `docs/roadmap.md`. I'm in the dev container. v1 is shipped — use `npm run dev` unless I'm working on a **Later** item from the roadmap.
 
 ---
 

@@ -12,3 +12,17 @@
 | [runtime-orchestration.md](runtime-orchestration.md) | UI-driven ops, WebSocket events |
 | [docker-stack.md](docker-stack.md) | Compose services |
 | [api-contracts.md](api-contracts.md) | REST/SSE stub |
+
+## v2.0 (planning stubs)
+
+| Doc | Track |
+|-----|--------|
+| [v2-sample-datasets.md](v2-sample-datasets.md) | **v2.0-A** — example domain sample packs |
+| [v2-personality-presets.md](v2-personality-presets.md) | **v2.0-B** — example voices |
+| [v2-compact-intelligence.md](v2-compact-intelligence.md) | **v2.0-C** — compact intelligence |
+| [**ecan/colleague-review.md**](ecan/colleague-review.md) | **ECAN** — share with colleagues for review |
+| [**ecan/README.md**](ecan/README.md) | **ECAN** index (`design/ecan/`) |
+| [ecan/ecan-framework-specification-v1.0.pdf](ecan/ecan-framework-specification-v1.0.pdf) | **ECAN Framework Specification v1.0** (PDF) |
+| [ecan/LICENSE.md](ecan/LICENSE.md) | CC BY 4.0 |
+| [ecan/executive-summary.md](ecan/executive-summary.md) | ECAN executive summary |
+| [ecan/owm-storage-options.md](ecan/owm-storage-options.md) | OWM storage options catalog |
