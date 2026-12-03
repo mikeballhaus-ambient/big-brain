@@ -2,11 +2,12 @@
 
 Chat with your agent and grow its knowledge through **Acquire → Ingest → optional Train** (RAG-first, user-approved ingest).
 
-Big Brain is the **open reference application** for **[ECAN](https://github.com/mikeballhaus-ambient/ecan-framework)** (Externalized Cognition Attention Network) — local chat + RAG + tools with measurable prompt efficiency. Spec copy in-repo: [`design/ecan/`](design/ecan/README.md) · Zenodo [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888).
+Big Brain is a **first-class open reference application** for **[ECAN](https://github.com/mikeballhaus-ambient/ecan-framework)** (Externalized Cognition Attention Network) — local chat + RAG + tools with measurable prompt efficiency — alongside **[THE-LAB](https://github.com/mikeballhaus-ambient/THE-LAB)** (agentic Laboratory + Sidecar workspace). Spec copy in-repo: [`design/ecan/`](design/ecan/README.md) · Zenodo [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888).
 
 | | |
 |--|--|
-| **This app** | https://github.com/mikeballhaus-ambient/big-brain |
+| **This app (reference)** | https://github.com/mikeballhaus-ambient/big-brain |
+| **THE-LAB (reference)** | https://github.com/mikeballhaus-ambient/THE-LAB |
 | **ECAN framework** | https://github.com/mikeballhaus-ambient/ecan-framework |
 | **npm** | [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) · [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) (`^0.1.0`) |
 
