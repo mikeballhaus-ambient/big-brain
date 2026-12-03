@@ -62,8 +62,8 @@ Use Zenodo **Repository URL** (and/or **Related identifiers** in the API) for th
 | Field | Use for |
 |-------|---------|
 | **Affiliation** | `Ambient Technology Group` |
-| **Repository URL** | Public **Big Brain** repo once ECAN-shaped runtime is shareable |
-| **Notes** (`metadata.notes`) | Implementation elevator (pattern, CCP, P4, adopter context) — see `zenodo-page-metadata.md` |
+| **Repository URL** | https://github.com/mikeballhaus-ambient/big-brain |
+| **Notes** (`metadata.notes`) | Implementation elevator (packages + pattern, CCP, P4, adopter context) — see `zenodo-page-metadata.md` |
 | **Other** (`additional_descriptions`, type `other`) | `Correspondence: …` only — not mixed into Notes |
 
 Field mapping: [`zenodo-page-metadata.md`](zenodo-page-metadata.md). Source of truth for scripts: [`zenodo-deposition-metadata.json`](zenodo-deposition-metadata.json).

@@ -366,7 +366,7 @@ Adopters should publish **baseline vs ECAN-shaped** runs to substantiate the fra
 
 ### 8.1 Reference implementation
 
-The authors maintain a **reference open-source application** implementing ECAN patterns (SPINE, OWM, CCP, P4 audit) for measurement and replication. The canonical **repository URL** is recorded on the Zenodo deposit (`10.5281/zenodo.24703888`) and updated when the implementation is public. The framework specification does not depend on that codebase; adopters may implement ECAN independently.
+The authors maintain **open-source framework packages** ([`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core), [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node); [ecan-framework](https://github.com/mikeballhaus-ambient/ecan-framework)) and a **reference application**, [Big Brain](https://github.com/mikeballhaus-ambient/big-brain), implementing ECAN patterns (SPINE, OWM, CCP, P4 audit) for measurement and replication. Canonical links are also recorded on the Zenodo deposit (`10.5281/zenodo.24703888`). The specification does not depend on those codebases; adopters may implement ECAN independently.
 
 ---
 
