@@ -10,7 +10,8 @@ Big Brain is the **open reference application** for **[ECAN](https://github.com/
 | **ECAN framework** | https://github.com/mikeballhaus-ambient/ecan-framework |
 | **npm** | [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) · [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) (`^0.1.0`) |
 
-**Author:** Michael Ballhaus (`mikeballhaus@hotmail.com`) · **Ambient Technology Group**
+**Author:** Michael Ballhaus (`mike@ambienttechnologygroup.com`) · **Ambient Technology Group**
+**Company:** [ambienttechnologygroup.com](https://ambienttechnologygroup.com/)
 
 - **Software** (this repository): [Apache-2.0](LICENSE)
 - **Bundled ECAN specification** (`design/ecan/`): [CC BY 4.0](design/ecan/LICENSE.md)

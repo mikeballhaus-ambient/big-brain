@@ -4,7 +4,7 @@ subtitle: "Framework Specification · Version 1.1"
 author: |
   Michael Ballhaus\
   Ambient Technology Group\
-  Correspondence: mikeballhaus@hotmail.com\
+  Correspondence: mike@ambienttechnologygroup.com\
   November 30, 2026 · License: CC BY 4.0 · DOI: 10.5281/zenodo.24703888
 toc: true
 toc-depth: 2

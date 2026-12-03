@@ -1,10 +1,10 @@
 {
   "metadata": {
-    "title": "ECAN: Externalized Cognition Attention Network for Efficient LLM Agents — Framework Specification v1.2",
+    "title": "ECAN: Externalized Cognition Attention Network for Efficient LLM Agents \u2014 Framework Specification v1.2",
     "upload_type": "publication",
     "publication_type": "other",
     "publication_date": "2026-12-02",
-    "description": "<p>ECAN is a software framework that treats the generative model as one lexical plane in a multi-plane stack. It defines SPINE (P0–P4), Offloaded Working Memory (OWM), the Competence Compiler Pattern (CCP), and Neural Capacity Parity (NCP/NCP-E) for quality and energy evaluation. Version <strong>1.2</strong> adds <strong>reference-implementation NCP-E results</strong> (token-proxy, not GPU joules) from the open Big Brain stack, with workload bands tied to measured proxy runs, plus public links to <code>@ecan-framework/*</code> packages and Big Brain. CC BY 4.0.</p>",
+    "description": "<p>ECAN is a software framework that treats the generative model as one lexical plane in a multi-plane stack. It defines SPINE (P0\u2013P4), Offloaded Working Memory (OWM), the Competence Compiler Pattern (CCP), and Neural Capacity Parity (NCP/NCP-E) for quality and energy evaluation. Version <strong>1.2</strong> adds <strong>reference-implementation NCP-E results</strong> (token-proxy, not GPU joules) from the open Big Brain stack, with workload bands tied to measured proxy runs, plus public links to <code>@ecan-framework/*</code> packages and Big Brain. CC BY 4.0.</p>",
     "creators": [
       {
         "name": "Ballhaus, Michael",
@@ -24,7 +24,7 @@
     "license": "cc-by-4.0",
     "access_right": "open",
     "version": "1.2",
-    "notes": "ECAN is published as open-source framework packages (@ecan-framework/core, @ecan-framework/node) and as an architectural pattern: keep the LLM on the language plane, put task state in OWM, run each turn as compile → audit → execute → render → audit → commit, and enforce policy on P4 with deterministic rules, not just prompts. v1.2 reports reference-app NCP-E token-proxy results (gross vs variable-slice ε with quality floor). Reference app: Big Brain (https://github.com/mikeballhaus-ambient/big-brain). Framework repo: https://github.com/mikeballhaus-ambient/ecan-framework.",
+    "notes": "ECAN is published as open-source framework packages (@ecan-framework/core, @ecan-framework/node) and as an architectural pattern: keep the LLM on the language plane, put task state in OWM, run each turn as compile \u2192 audit \u2192 execute \u2192 render \u2192 audit \u2192 commit, and enforce policy on P4 with deterministic rules, not just prompts. v1.2 reports reference-app NCP-E token-proxy results (gross vs variable-slice \u03b5 with quality floor). Reference app: Big Brain (https://github.com/mikeballhaus-ambient/big-brain). Framework repo: https://github.com/mikeballhaus-ambient/ecan-framework.",
     "related_identifiers": [
       {
         "identifier": "https://github.com/mikeballhaus-ambient/big-brain",
@@ -49,13 +49,29 @@
         "relation": "isSupplementTo",
         "resource_type": "software",
         "scheme": "url"
+      },
+      {
+        "identifier": "https://ambienttechnologygroup.com/",
+        "relation": "isDescribedBy",
+        "resource_type": "other",
+        "scheme": "url"
+      },
+      {
+        "identifier": "https://github.com/mikeballhaus-ambient/THE-LAB",
+        "relation": "isSupplementTo",
+        "resource_type": "software",
+        "scheme": "url"
       }
     ],
     "additional_descriptions": [
       {
-        "description": "Correspondence: mikeballhaus@hotmail.com",
-        "type": { "id": "other" },
-        "lang": { "id": "eng" }
+        "description": "Correspondence: mike@ambienttechnologygroup.com",
+        "type": {
+          "id": "other"
+        },
+        "lang": {
+          "id": "eng"
+        }
       }
     ]
   }
