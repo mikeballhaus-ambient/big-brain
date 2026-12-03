@@ -24,7 +24,7 @@
     "license": "cc-by-4.0",
     "access_right": "open",
     "version": "1.2",
-    "notes": "ECAN is published as open-source framework packages (@ecan-framework/core, @ecan-framework/node) and as an architectural pattern: keep the LLM on the language plane, put task state in OWM, run each turn as compile \u2192 audit \u2192 execute \u2192 render \u2192 audit \u2192 commit, and enforce policy on P4 with deterministic rules, not just prompts. v1.2 reports reference-app NCP-E token-proxy results (gross vs variable-slice \u03b5 with quality floor). Reference app: Big Brain (https://github.com/mikeballhaus-ambient/big-brain). Framework repo: https://github.com/mikeballhaus-ambient/ecan-framework.",
+    "notes": "ECAN is published as open-source framework packages (@ecan-framework/core, @ecan-framework/node) and as an architectural pattern: keep the LLM on the language plane, put task state in OWM, run each turn as compile \u2192 audit \u2192 execute \u2192 render \u2192 audit \u2192 commit, and enforce policy on P4 with deterministic rules, not just prompts. v1.2 reports reference-app NCP-E token-proxy results (gross vs variable-slice \u03b5 with quality floor). Reference app: Big Brain (https://github.com/mikeballhaus-ambient/big-brain). Framework repo: https://github.com/mikeballhaus-ambient/ecan-framework. Correspondence: mike@ambienttechnologygroup.com. Company site: https://ambienttechnologygroup.com/.",
     "related_identifiers": [
       {
         "identifier": "https://github.com/mikeballhaus-ambient/big-brain",
