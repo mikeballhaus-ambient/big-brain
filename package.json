@@ -1,6 +1,22 @@
 {
   "name": "big-brain",
   "private": true,
+  "description": "Big Brain — companion chat app and open ECAN reference implementation",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Michael Ballhaus",
+    "email": "mikeballhaus@hotmail.com"
+  },
+  "contributors": [
+    {
+      "name": "Ambient Technology Group"
+    }
+  ],
+  "homepage": "https://github.com/mikeballhaus-ambient/big-brain",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikeballhaus-ambient/big-brain.git"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"

@@ -9,6 +9,12 @@ Big Brain is the **open reference application** for **[ECAN](https://github.com/
 | **This app** | https://github.com/mikeballhaus-ambient/big-brain |
 | **ECAN framework** | https://github.com/mikeballhaus-ambient/ecan-framework |
 | **npm** | [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) · [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) (`^0.1.0`) |
+
+**Author:** Michael Ballhaus (`mikeballhaus@hotmail.com`) · **Ambient Technology Group**
+
+- **Software** (this repository): [Apache-2.0](LICENSE)
+- **Bundled ECAN specification** (`design/ecan/`): [CC BY 4.0](design/ecan/LICENSE.md)
+
 ## Quick start (dev container)
 
 1. Open this repo in Cursor → **Dev Containers: Reopen in Container**
@@ -66,3 +72,8 @@ Grow → **Train** — export chat JSONL, `compose.train.yml` stub, docs in [`do
 New session: [`plans/cursor-session-handoff.md`](plans/cursor-session-handoff.md) → [`plans/documentation-map.md`](plans/documentation-map.md).
 
 Rules: [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md)
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+The ECAN framework specification under `design/ecan/` remains [CC BY 4.0](design/ecan/LICENSE.md).

@@ -1,0 +1,11 @@
+Big Brain
+Copyright 2026 Michael Ballhaus, Ambient Technology Group
+
+This product includes software developed by Michael Ballhaus / Ambient Technology Group.
+
+Licensed under the Apache License, Version 2.0.
+
+This product depends on @ecan-framework/core and @ecan-framework/node
+(Copyright 2026 Michael Ballhaus, Ambient Technology Group), also under Apache-2.0.
+The ECAN specification under design/ecan/ is licensed separately under CC BY 4.0
+(see design/ecan/LICENSE.md).
