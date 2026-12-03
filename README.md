@@ -2,8 +2,13 @@
 
 Chat with your agent and grow its knowledge through **Acquire → Ingest → optional Train** (RAG-first, user-approved ingest).
 
-Big Brain is the **open reference application** for **[ECAN](design/ecan/ecan-framework-specification-v1.1.md)** (Externalized Cognition Attention Network) — local chat + RAG + tools with measurable prompt efficiency ([`design/ecan/`](design/ecan/README.md), Zenodo [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888)).
+Big Brain is the **open reference application** for **[ECAN](https://github.com/mikeballhaus-ambient/ecan-framework)** (Externalized Cognition Attention Network) — local chat + RAG + tools with measurable prompt efficiency. Spec copy in-repo: [`design/ecan/`](design/ecan/README.md) · Zenodo [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888).
 
+| | |
+|--|--|
+| **This app** | https://github.com/mikeballhaus-ambient/big-brain |
+| **ECAN framework** | https://github.com/mikeballhaus-ambient/ecan-framework |
+| **npm** | [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) · [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) (`^0.1.0`) |
 ## Quick start (dev container)
 
 1. Open this repo in Cursor → **Dev Containers: Reopen in Container**
@@ -53,7 +58,7 @@ Grow → **Train** — export chat JSONL, `compose.train.yml` stub, docs in [`do
 | [`plans/`](plans/README.md) | Session handoff, backlog, phases |
 | [`apps/`](apps/README.md) | `web` (Vue/Vite), `api` (Fastify) |
 | [`packages/shared/`](packages/README.md) | Zod schemas; re-exports `@ecan-framework/core` |
-| npm `@ecan-framework/*` | Framework ([GitHub](https://github.com/mikeballhaus-ambient/ecan-framework)) |
+| [`@ecan-framework/*`](https://github.com/mikeballhaus-ambient/ecan-framework) | Framework from npm (`^0.1.0`) — not vendored in this repo |
 | [`runtime/`](runtime/README.md) | Docker Compose, vLLM `llm-chat` + `llm-embed`, manifests |
 
 ## Agents
