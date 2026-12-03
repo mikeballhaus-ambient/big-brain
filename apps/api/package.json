@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@big-brain/shared": "*",
+    "@ecan-framework/node": "^0.1.0",
     "@fastify/cors": "^10.0.1",
     "@fastify/multipart": "^10.1.9",
     "@fastify/websocket": "^11.3.7",

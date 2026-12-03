@@ -9,6 +9,7 @@ import {
   McpServerConfigSchema,
   PatchMcpServerRequestSchema,
   RECOMMENDED_MCP_SERVER_SEEDS,
+  REMOVED_MCP_SERVER_IDS,
   type CreateMcpServerRequest,
   type McpServerConfig,
   type PatchMcpServerRequest,
@@ -23,6 +24,7 @@ import {
   upsertMcpServerInDb,
 } from "./mcp-servers-db.js";
 import { mcpRuntimePool } from "./mcp-runtime-pool.js";
+import { mcpConfigHasUnresolvedPaths } from "./materialize-mcp-config.js";
 
 function readStore(env: Env): { servers: McpServerConfig[] } {
   ensureMcpServersReady(env);
@@ -78,6 +80,36 @@ function repairFilesystemMcpPreset(
   return `${prev.name} (args sync)`;
 }
 
+function repairRepoRootMcpPresets(
+  store: { servers: McpServerConfig[] },
+  env: Env,
+): string[] {
+  const repaired: string[] = [];
+  const now = new Date().toISOString();
+  for (const seed of RECOMMENDED_MCP_SERVER_SEEDS) {
+    const wantsRepo = (seed.args ?? []).some((a) => a.includes("${REPO_ROOT}"));
+    if (!wantsRepo) continue;
+    const idx = store.servers.findIndex((s) => s.id === seed.id);
+    if (idx < 0) continue;
+    const prev = store.servers[idx]!;
+    if (!mcpConfigHasUnresolvedPaths(prev)) continue;
+    const materialized = materializeMcpServerSeed(
+      seed,
+      env.DATA_DIR,
+      repoRoot(),
+    );
+    store.servers[idx] = McpServerConfigSchema.parse({
+      ...prev,
+      command: materialized.command,
+      args: materialized.args,
+      updatedAt: now,
+    });
+    repaired.push(`${prev.name} (repo paths)`);
+    void mcpRuntimePool.evict(seed.id);
+  }
+  return repaired;
+}
+
 function repairSqliteMcpPreset(
   store: { servers: McpServerConfig[] },
   env: Env,
@@ -102,6 +134,24 @@ function repairSqliteMcpPreset(
     updatedAt: new Date().toISOString(),
   });
   return `${prev.name} (updated to npx)`;
+}
+
+function purgeRemovedMcpPresets(store: {
+  servers: McpServerConfig[];
+}): string[] {
+  const removed: string[] = [];
+  const drop = new Set<string>(REMOVED_MCP_SERVER_IDS);
+  const before = store.servers.length;
+  store.servers = store.servers.filter((s) => {
+    if (!drop.has(s.id)) return true;
+    removed.push(s.name);
+    void mcpRuntimePool.evict(s.id);
+    return false;
+  });
+  if (store.servers.length < before) {
+    return removed;
+  }
+  return removed;
 }
 
 function syncRecommendedMcpEnabled(store: { servers: McpServerConfig[] }): string[] {
@@ -130,11 +180,19 @@ export function ensureDefaultMcpServers(env: Env): string[] {
   const now = new Date().toISOString();
   const added: string[] = [];
 
+  for (const name of purgeRemovedMcpPresets(store)) {
+    added.push(`${name} (removed)`);
+  }
+
   const fsRepaired = repairFilesystemMcpPreset(store, env);
   if (fsRepaired) added.push(fsRepaired);
 
   const repaired = repairSqliteMcpPreset(store, env);
   if (repaired) added.push(repaired);
+
+  for (const label of repairRepoRootMcpPresets(store, env)) {
+    added.push(label);
+  }
 
   const reEnabled = syncRecommendedMcpEnabled(store);
   for (const name of reEnabled) {

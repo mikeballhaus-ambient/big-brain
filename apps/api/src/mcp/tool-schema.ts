@@ -1,6 +1,9 @@
 import type { Tool as McpTool } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServerConfig } from "@big-brain/shared";
 import type { ConnectedMcpServer } from "./mcp-chat-session.js";
+import { MCP_TOOL_DESCRIPTION_MAX_CHARS } from "./constants.js";
+import { McpServerToolError } from "./mcp-connection-errors.js";
+import { mcpLogFailure } from "./mcp-debug-log.js";
 
 export type OpenAiToolDefinition = {
   type: "function";
@@ -57,6 +60,12 @@ export function parseOpenAiToolName(
   return routes.get(openAiName);
 }
 
+function trimToolDescription(desc: string | undefined, fallback: string): string {
+  const raw = (desc?.trim() || fallback).replace(/\s+/g, " ");
+  if (raw.length <= MCP_TOOL_DESCRIPTION_MAX_CHARS) return raw;
+  return `${raw.slice(0, MCP_TOOL_DESCRIPTION_MAX_CHARS - 1)}…`;
+}
+
 function mcpInputSchema(tool: McpTool): Record<string, unknown> {
   const schema = tool.inputSchema;
   if (schema && typeof schema === "object") {
@@ -72,7 +81,16 @@ export async function buildOpenAiToolsFromServers(
   const routes = new Map<string, ToolRoute>();
 
   for (const entry of connected) {
-    const listed = await entry.client.listTools();
+    let listed;
+    try {
+      listed = await entry.client.listTools();
+    } catch (err) {
+      mcpLogFailure("MCP listTools failed", entry.config, err);
+      throw new McpServerToolError(
+        err instanceof Error ? err.message : "listTools failed",
+        entry.config,
+      );
+    }
     const taken = new Set(routes.keys());
     for (const tool of listed.tools ?? []) {
       const openAiName = uniqueOpenAiToolName(entry.config, tool.name, taken);
@@ -89,7 +107,10 @@ export async function buildOpenAiToolsFromServers(
         type: "function",
         function: {
           name: openAiName,
-          description: tool.description ?? `Tool ${tool.name} on ${entry.config.name}`,
+          description: trimToolDescription(
+            tool.description,
+            `Tool ${tool.name} on ${entry.config.name}`,
+          ),
           parameters: mcpInputSchema(tool),
         },
       });
@@ -97,4 +118,31 @@ export async function buildOpenAiToolsFromServers(
   }
 
   return { tools, routes };
+}
+
+/** Keep only tools whose route server id is in the CompetenceProgram allowlist. */
+export function filterOpenAiToolsByMcpServerIds(
+  tools: OpenAiToolDefinition[],
+  routes: Map<string, ToolRoute>,
+  allowedServerIds: string[],
+): { tools: OpenAiToolDefinition[]; routes: Map<string, ToolRoute> } {
+  if (allowedServerIds.length === 0) {
+    return { tools: [], routes: new Map() };
+  }
+  const allow = new Set(allowedServerIds);
+  const nextRoutes = new Map<string, ToolRoute>();
+  const nextTools: OpenAiToolDefinition[] = [];
+  for (const tool of tools) {
+    const route = routes.get(tool.function.name);
+    if (!route || !allow.has(route.serverId)) continue;
+    nextTools.push(tool);
+    nextRoutes.set(tool.function.name, route);
+  }
+  return { tools: nextTools, routes: nextRoutes };
+}
+
+/** Char estimate for OpenAI `tools` array (schemas dominate shared prefill floor). */
+export function estimateOpenAiToolsChars(tools: OpenAiToolDefinition[]): number {
+  if (tools.length === 0) return 0;
+  return JSON.stringify(tools).length;
 }

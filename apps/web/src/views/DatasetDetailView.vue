@@ -197,7 +197,7 @@ watch(datasetId, () => {
               <dd class="m-0 text-color">{{ dataset.chunkCount }}</dd>
             </div>
             <div class="flex gap-2">
-              <dt class="w-36 shrink-0 text-muted-color">Chroma collection</dt>
+              <dt class="w-36 shrink-0 text-muted-color">Vector collection</dt>
               <dd class="m-0 font-mono text-xs text-color">
                 {{ dataset.vectorCollectionName }}
               </dd>
@@ -281,9 +281,7 @@ watch(datasetId, () => {
             class="mb-3"
           >
             {{ duplicateSourceHidden }} duplicate upload(s) hidden — same filename indexed once
-            and pending once. Run
-            <code class="text-xs">npm run dedupe:sources</code>
-            to clean up.
+            and pending once. Remove extras from the source list below if you no longer need them.
           </Message>
           <ul
             v-if="displaySources.length"

@@ -7,9 +7,10 @@ export const MCP_FILESYSTEM_NPX_PACKAGE =
   "@modelcontextprotocol/server-filesystem@2.3.0";
 export const MCP_SEED_APP_DB = "${APP_DB}";
 
-/** Stable id for the default seeded Time MCP server (demo / new workspaces). */
-export const DEFAULT_SEEDED_MCP_TIME_SERVER_ID =
-  "f47ac10b-58cc-4372-a567-0e02b2c3d479";
+/** Former Time preset — purged on API boot (no longer shipped). */
+export const REMOVED_MCP_SERVER_IDS = [
+  "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+] as const;
 
 export const DEFAULT_SEEDED_MCP_FILESYSTEM_SERVER_ID =
   "8f14e45f-ceea-467f-a0fc-138e5909910a";
@@ -29,14 +30,16 @@ export const DEFAULT_SEEDED_MCP_TODO_SERVER_ID =
 export const DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID =
   "e79b0f83-4c5d-4e2a-b3f1-2c3d4e5f6a7b";
 
-/** Default MCP servers enabled in chat for new tabs (companion + empty session). */
-export const DEFAULT_COMPANION_MCP_SERVER_IDS = [
-  DEFAULT_SEEDED_MCP_TIME_SERVER_ID,
+/** Optional starter pack (Agent UI / docs); not enabled by default for Standard voice. */
+export const COMPANION_MCP_STARTER_SERVER_IDS = [
   DEFAULT_SEEDED_MCP_FILESYSTEM_SERVER_ID,
   DEFAULT_SEEDED_MCP_SQLITE_SERVER_ID,
   DEFAULT_SEEDED_MCP_FETCH_SERVER_ID,
   DEFAULT_SEEDED_MCP_TODO_SERVER_ID,
 ] as const;
+
+/** Default MCP servers for new chat tabs (`companion.defaultMcpServerIds`). Empty = tools off until user selects. */
+export const DEFAULT_COMPANION_MCP_SERVER_IDS = [] as const;
 
 export type McpServerSeedDefinition = {
   id: string;
@@ -47,17 +50,6 @@ export type McpServerSeedDefinition = {
   args: string[];
   /** Short UI hint (not persisted on `McpServerConfig`). */
   blurb?: string;
-};
-
-/** Official MCP time server — `uvx mcp-server-time` (IANA timezones). */
-export const DEFAULT_MCP_TIME_SERVER_SEED: McpServerSeedDefinition = {
-  id: DEFAULT_SEEDED_MCP_TIME_SERVER_ID,
-  name: "Time",
-  enabled: true,
-  transport: "stdio",
-  command: "uvx",
-  args: ["mcp-server-time"],
-  blurb: "Live clock and timezones (smoke test for tools).",
 };
 
 /** Read-only view of Big Brain `DATA_DIR` (datasets, blobs, models paths). */
@@ -111,7 +103,7 @@ export const DEFAULT_MCP_TODO_SERVER_SEED: McpServerSeedDefinition = {
   transport: "stdio",
   command: "node",
   args: ["${REPO_ROOT}/scripts/mcp-todo-server.mjs"],
-  blurb: "Track tasks for this chat tab—list, add, and mark progress.",
+  blurb: "Track tasks for this chat tab—list, add, complete, cancel (todo_remove), and replace the open list.",
 };
 
 /** Session memory MCP — checkpoints, todos, ledger (host API facade). */
@@ -138,7 +130,6 @@ export const DEFAULT_MCP_FETCH_SERVER_SEED: McpServerSeedDefinition = {
 
 /** Seeded on API boot when each row is missing (by stable id). */
 export const RECOMMENDED_MCP_SERVER_SEEDS: McpServerSeedDefinition[] = [
-  DEFAULT_MCP_TIME_SERVER_SEED,
   DEFAULT_MCP_FILESYSTEM_SERVER_SEED,
   DEFAULT_MCP_SQLITE_SERVER_SEED,
   DEFAULT_MCP_FETCH_SERVER_SEED,

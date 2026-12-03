@@ -75,7 +75,7 @@ async function load() {
       fetchCompetenceCatalog(),
     ]);
     if (!lab) {
-      error.value = "ECAN lab API unavailable (BB_ECAN_LAB=0).";
+      error.value = "ECAN lab is turned off on the server. Enable it in deployment settings, then refresh.";
       return;
     }
     local.value = {

@@ -1,23 +1,24 @@
 # Big Brain — Cursor rules
 
-Open Cursor with workspace root **`big-brain/`** for product work.
+Open Cursor with workspace root at this repository for product work.
 
 Long-form: `CLAUDE.md`. Shared agent rules: `AGENTS.md`. Session context: `plans/cursor-session-handoff.md`.
 
 ## Non-negotiable
 
-1. **npm/node only in this repo root** — not `LLM_Workspace/` parent.
-2. **Phase 0 → design docs first** — update `docs/` and `design/` when behavior changes.
+1. **npm/node only in this repo root**.
+2. **Update `docs/` and `design/` when behavior changes.**
 3. **Ingestion** — model suggestions do not auto-index; user **Approve & ingest** required.
-4. **URL fetch** — implement `docs/security.md` SSRF rules before shipping.
+4. **URL fetch** — `docs/security.md` SSRF rules before shipping fetch paths.
 5. **Commits** — only when the user asks; no force-push to `main`.
 
-## Stack (v1 design)
+## Stack (v1)
 
-Vue 3 + PrimeVue + Tailwind + Node API. **Dev Containers required** + Docker Compose runtime (`docs/devcontainer.md`, `docs/dev-environments.md`).
+Vue 3 + PrimeVue + Tailwind + Fastify API. **Dev Containers required** + Docker Compose runtime (`docs/devcontainer.md`, `docs/dev-environments.md`).
 
 ## When unsure
 
-- Scope → `docs/vision.md`, `plans/mvp-backlog.md`
+- Scope → `docs/vision.md`, `docs/roadmap.md`, `plans/mvp-backlog.md`
 - Ingestion UX → `design/ingestion-wizard.md`
 - Types/API → `docs/data-model.md`, `design/api-contracts.md`
+- ECAN → `design/ecan/ecan-framework-specification-v1.1.md`, `docs/ecan-mapping.md`

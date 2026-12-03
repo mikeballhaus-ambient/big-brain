@@ -2,7 +2,10 @@ import {
   AgentProfileSchema,
   COMPANION_GLOBAL_BASE_PROMPT,
   DEFAULT_COMPANION,
+  COMPANION_MCP_STARTER_SERVER_IDS,
   DEFAULT_COMPANION_MCP_SERVER_IDS,
+  REMOVED_MCP_SERVER_IDS,
+  isStandardVoiceId,
   DEFAULT_STANDARD_VOICE_ID,
   STANDARD_VOICE_DESCRIPTION,
   STANDARD_VOICE_NAME,
@@ -114,25 +117,64 @@ function migrateNeutralCompanionBaseToGlobal(
   );
 }
 
-function migrateDefaultMcpServerIds(
+function migrateRemovedMcpServerIds(
   env: Env,
   profile: AgentProfile,
 ): AgentProfile {
-  if (profile.defaultMcpServerIds.length > 0) return profile;
-  const enabled = new Set(
-    listMcpServers(env)
-      .filter((s) => s.enabled)
-      .map((s) => s.id),
-  );
-  const nextIds = DEFAULT_COMPANION_MCP_SERVER_IDS.filter((id) =>
-    enabled.has(id),
-  );
-  if (nextIds.length === 0) return profile;
+  const drop = new Set<string>(REMOVED_MCP_SERVER_IDS);
+  const filtered = profile.defaultMcpServerIds.filter((id) => !drop.has(id));
+  if (filtered.length === profile.defaultMcpServerIds.length) return profile;
   const next = AgentProfileSchema.parse({
     ...profile,
-    defaultMcpServerIds: [...nextIds],
+    defaultMcpServerIds: filtered,
   });
   return writeCompanion(env, next);
+}
+
+function migrateDefaultMcpServerIds(
+  _env: Env,
+  profile: AgentProfile,
+): AgentProfile {
+  if (DEFAULT_COMPANION_MCP_SERVER_IDS.length > 0) {
+    if (profile.defaultMcpServerIds.length > 0) return profile;
+    const enabled = new Set(
+      listMcpServers(_env)
+        .filter((s) => s.enabled)
+        .map((s) => s.id),
+    );
+    const nextIds = DEFAULT_COMPANION_MCP_SERVER_IDS.filter((id) =>
+      enabled.has(id),
+    );
+    if (nextIds.length === 0) return profile;
+    const next = AgentProfileSchema.parse({
+      ...profile,
+      defaultMcpServerIds: [...nextIds],
+    });
+    return writeCompanion(_env, next);
+  }
+  return profile;
+}
+
+/** Standard voice: drop legacy four-pack agent defaults (new tabs should start with tools off). */
+function migrateStandardVoiceEmptyMcpDefaults(
+  env: Env,
+  profile: AgentProfile,
+): AgentProfile {
+  const registry = listVoices(env);
+  const config = getVoiceTrainingConfig(env);
+  const activeId = registry.activeVoiceId ?? config.activeVoiceId;
+  if (!activeId || !isStandardVoiceId(activeId)) return profile;
+  if (profile.defaultMcpServerIds.length === 0) return profile;
+  const starter = new Set<string>(COMPANION_MCP_STARTER_SERVER_IDS);
+  const isLegacyStarter =
+    profile.defaultMcpServerIds.length ===
+      COMPANION_MCP_STARTER_SERVER_IDS.length &&
+    profile.defaultMcpServerIds.every((id) => starter.has(id));
+  if (!isLegacyStarter) return profile;
+  return writeCompanion(
+    env,
+    AgentProfileSchema.parse({ ...profile, defaultMcpServerIds: [] }),
+  );
 }
 
 function writeCompanion(env: Env, profile: AgentProfile): AgentProfile {
@@ -159,7 +201,9 @@ export function getCompanion(env: Env): AgentProfile {
   profile = migrateCompanionSystemPromptToBase(env, profile);
   profile = migrateNeutralCompanionBaseToGlobal(env, profile);
   profile = migrateLegacyDisplayName(env, profile);
-  return migrateDefaultMcpServerIds(env, profile);
+  profile = migrateRemovedMcpServerIds(env, profile);
+  profile = migrateDefaultMcpServerIds(env, profile);
+  return migrateStandardVoiceEmptyMcpDefaults(env, profile);
 }
 
 export function patchCompanion(
@@ -197,8 +241,9 @@ export function patchCompanion(
         .filter((s) => s.enabled)
         .map((s) => s.id),
     );
-    next.defaultMcpServerIds = patch.defaultMcpServerIds.filter((id) =>
-      enabled.has(id),
+    const drop = new Set<string>(REMOVED_MCP_SERVER_IDS);
+    next.defaultMcpServerIds = patch.defaultMcpServerIds.filter(
+      (id) => enabled.has(id) && !drop.has(id),
     );
   }
 

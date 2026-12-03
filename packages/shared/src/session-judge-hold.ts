@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LlmJudgeVerdictSchema } from "./ncp-llm-judge.js";
+import { LlmJudgeVerdictSchema } from "@ecan-framework/core";
 
 export const SessionJudgeHoldStatusSchema = z.enum([
   "pending",

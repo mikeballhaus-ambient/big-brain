@@ -15,10 +15,11 @@ Users should see at a glance: *“this tab is cheaper”* and *“this tab is lo
 
 | Surface | Savings indicator | Audit risk indicator |
 |---------|-------------------|----------------------|
-| **Session tab strip** | Cumulative savings % or NCP-E delta vs counterfactual (arm A or estimated full history) | Session **risk band** (e.g. low / med / high) from rolling P4 outcomes: blocked tools, HA catalog rejects, spawn attempts, delegation without manifest in HA |
-| **Assistant turn footer** | Compact chip: `~N prompt tokens` vs baseline delta; optional energy proxy when metrics exist | Compact chip: risk for **this turn** — e.g. `assurance: standard`, `0 blocked`, or `1 spawn blocked` with color cue |
+| **Above chat input** | — (removed v1.1) | — |
+| **Session tab strip** | Optional micro-label (rolled-up totals) | — |
+| **Assistant turn footer** | **ECAN** ~N tok and **BASELINE** ~M tok — **running session totals** through this message (sum of actual prefill per turn, not this message size alone) | Risk chip for **this turn** |
 
-**Layout:** Show **both** chips on the same row (savings left, risk right) on each assistant bubble; tab strip shows both as a dual micro-label under the tab title.
+**Layout:** Each assistant message shows cumulative savings + risk in the turn footer; later bubbles show larger running totals.
 
 ## Audit risk level (sketch)
 
@@ -64,9 +65,13 @@ energyProxy ≈ estimatedPromptTokens × forwardPasses + estimatedOutputTokens �
 
 | Topic | Decision |
 |-------|----------|
-| **Savings baseline** | Per turn: **full client transcript** token estimate (`counterfactualPromptTokens`) vs **tokens actually sent** (`estimatedPromptTokens`). Not rolling average × message count. |
+| **Savings baseline** | **UI chips:** running sum through this message of per-turn `estimatedPromptTokens` vs per-turn `counterfactualPromptTokens` (each turn still includes full tool-loop prefills). Not per-message content size. |
+| **OWM vs baseline (budget)** | **Pass-1:** OWM section uses **absolute** `OWM_PROJECTION_BLOCK_MAX_CHARS` + rollup + per-turn body caps (`OWM_PROJECTION_TURN_BODY_MAX_CHARS`), **not** ≤ prior transcript. Counterfactual remains naive full-history replay of the same turn. `shrinkOwmProjectionBlock` drops hints/rollup before turn bullets. Per checkpoint: prefer tightened episodic over public; neural hints always eligible when present. |
+| **Tool-loop tokens** | `estimatedPromptTokens` = **sum** of prefill across all LLM calls in the turn (hybrid ledger pointers). `counterfactualPromptTokens` adds inline tool-body cost vs pointers. See [`ecan-tool-result-offload.md`](ecan-tool-result-offload.md). |
+| **Session ECAN/BASELINE chips** | **Sum per-turn cumulative prefill** (each turn ≈ system+MCP+2× tool rounds), not pass-1 only. Short tabs: savings are **3–10%** until history is long; **~14k system** counts on every LLM round on both arms. |
 | **ECAN off / companion** | Still emit a lightweight `planeManifest`; projection is **full_history**, so savings % is usually **0**; risk band **Companion**. |
-| **Show 0% savings?** | **No** on the chip — show `~N prompt tok` instead when percent ≤ 0 or unknown. Tab strip uses `— save` when no positive average. |
+| **Show 0% savings?** | **No** on the chip — show `~N prompt tok` instead when percent ≤ 0 or unknown. Tab strip uses **sum of turn prompt tokens** (`~N prompt tok`) as the accumulated fallback; `— save` only when no token samples. |
+| **Floor vs variable-slice** | Tooltip (not chip face) surfaces `ncpESlices.sharedFloorPromptTokens` and variable-slice ε when present; “at floor” copy when gross % ≤ 0. Lab/reports may quote gross and variable-slice ε separately. |
 | **Persistence** | **Dexie:** `planeManifest` on each assistant `StoredChatMessage` (DB v3). Tab rollup computed client-side; API `ecan_turn_metrics` unchanged for lab. |
 | **Copy / risk label** | User-facing: **“Companion”** when P4 is not active; otherwise **Low / Medium / High risk** (+ blocked tool count when &gt; 0). Not “assurance level” in v1 (less jargon). |
 | **Tab strip** | Dual micro-label only after ≥1 assistant turn with a manifest. |
@@ -87,7 +92,7 @@ energyProxy ≈ estimatedPromptTokens × forwardPasses + estimatedOutputTokens �
 | Topic | Options |
 |-------|---------|
 | **Energy proxy on chip** | Tooltip only — not on the chip face (v1). |
-| **Pre-turn audit copy** | Optional tooltip with last 400 error text (privacy / length). |
+| **Pre-turn audit copy** | Classify API errors (`errorClass`) and show **assurance blocked** (warn), not red error — see [`chat-assurance-vs-errors.md`](chat-assurance-vs-errors.md). Optional tooltip with last deny text on tab risk chip. |
 
 ## References
 

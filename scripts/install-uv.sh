@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MCP Time server runs via `uvx mcp-server-time`. Installs to ~/.local/bin (on PATH).
+# Fetch MCP runs via `uvx mcp-server-fetch`. Installs to ~/.local/bin (on PATH).
 set -euo pipefail
 if command -v uvx >/dev/null 2>&1; then
   echo "uv/uvx already installed: $(command -v uvx)"

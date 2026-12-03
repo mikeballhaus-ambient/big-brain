@@ -58,9 +58,9 @@ User-configured MCP runs **only from the API** (see [`../design/mcp-servers.md`]
 |---------|------|
 | **Stdio transport** | User-supplied command/args; treat as **arbitrary code**; require explicit consent in UI; run with API process privileges (dev container / api container) |
 | **HTTP/SSE transport** | Apply URL fetch SSRF rules (HTTPS, block private/metadata hosts, redirect cap, timeout, max response size) |
-| **Fetch MCP (stdio)** | Runs **outside** API URL-validation; same trust model as other stdio servers — enable only if you accept its outbound fetches; prefer **Acquire URL** for indexed content with SSRF |
-| **Filesystem MCP** | Scope via `--read-only` + allowed directory (`DATA_DIR` preset); still reveals file names and contents under that tree |
-| **SQLite MCP** | Default preset opens `data/db/big-brain.sqlite` (app metadata); `execute` can mutate — keep disabled until you need it |
+| **Fetch MCP (stdio)** | Runs **outside** API URL-validation; same trust model as other stdio servers — enable only if you accept its outbound fetches; prefer **Acquire URL** for indexed content with SSRF. With ECAN on, optional lab **`mcpToolArgPolicy`** allow/deny URL patterns (see [`design/mcp-tool-arg-policy.md`](../design/mcp-tool-arg-policy.md)). |
+| **Filesystem MCP** | Scope via `--read-only` + allowed directory (`DATA_DIR` preset); still reveals file names and contents under that tree. Optional **`mcpToolArgPolicy`** path globs (e.g. deny `**/.env`) at P4 execute. |
+| **SQLite MCP** | Default preset opens `data/db/big-brain.sqlite` (app metadata); `execute` can mutate — keep disabled until you need it. Optional **`deniedSqlTables`** / SQL pattern deny via `mcpToolArgPolicy`. |
 | **Secrets** | Env vars and headers in `data/secrets/` or encrypted store—never commit, never log tool payloads at info level |
 | **Tool results** | Truncate before re-injecting into LLM; cap rounds per chat turn |
 | **Concurrency** | Limit active MCP sessions and parallel `call_tool` |

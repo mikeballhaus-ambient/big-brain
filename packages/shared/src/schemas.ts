@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { COMPANION_GLOBAL_BASE_PROMPT } from "./voice-defaults.js";
-import { NcpBenchArmSchema, PlaneManifestSchema } from "./ecan.js";
+import { NcpBenchArmSchema, PlaneManifestSchema } from "@ecan-framework/core";
+import {
+  ChatStreamErrorClassSchema,
+  ChatStreamRiskCodeSchema,
+} from "./chat-stream-error.js";
 
 export const IngestChunkingSchema = z.object({
   strategy: z.enum(["fixed", "semantic", "paragraph"]).default("paragraph"),
@@ -408,7 +412,12 @@ export const ChatStreamEventSchema = z.discriminatedUnion("type", [
     planeManifest: PlaneManifestSchema.optional(),
     ecanSessionId: z.string().uuid().optional(),
   }),
-  z.object({ type: z.literal("error"), message: z.string() }),
+  z.object({
+    type: z.literal("error"),
+    message: z.string(),
+    errorClass: ChatStreamErrorClassSchema.optional(),
+    riskCode: ChatStreamRiskCodeSchema.optional(),
+  }),
 ]);
 export type ChatStreamEvent = z.infer<typeof ChatStreamEventSchema>;
 

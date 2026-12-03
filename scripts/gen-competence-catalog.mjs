@@ -25,11 +25,10 @@ const {
   expectedDatasetSignature,
   expectedProgramTemplateSignature,
 } = await import(
-  `file://${root}/apps/api/src/ecan/competence-catalog-signing.ts`
+  `file://${path.resolve(root, "../ecan/packages/ecan-node/src/competence-catalog-signing.ts")}`
 );
 
 const presetIds = {
-  time: "f47ac10b-58cc-4372-a567-0e02b2c3d479",
   fs: "8f14e45f-ceea-467f-a0fc-138e5909910a",
   sqlite: "9f24e55f-ceea-467f-a0fc-138e5909911b",
   fetch: "af34e65f-ceea-467f-a0fc-138e5909912c",
@@ -37,6 +36,11 @@ const presetIds = {
   todo: "d68a9e72-3f4b-4c1d-9e2a-1b2c3d4e5f60",
   delegation: "e79b0f83-4c5d-4e2a-b3f1-2c3d4e5f6a7b",
 };
+
+/** All seeded companion presets (Time MCP removed — see REMOVED_MCP_SERVER_IDS). */
+const SEEDED_MCP_COUNT = Object.keys(presetIds).length;
+const FULL_TAB_TOOLS_MAX = SEEDED_MCP_COUNT;
+const CHILD_TAB_TOOLS_MAX = SEEDED_MCP_COUNT - 1;
 
 const templates = [
   {
@@ -65,7 +69,7 @@ const templates = [
       retrieve: { enabled: false, maxK: 8, maxDatasetCount: 0 },
       tools: {
         enabled: true,
-        maxMcpServerCount: 5,
+        maxMcpServerCount: FULL_TAB_TOOLS_MAX,
         allowedMcpServerIds: Object.values(presetIds),
       },
       memory: {
@@ -81,10 +85,10 @@ const templates = [
     template: {
       version: 1,
       intent: "answer",
-      retrieve: { enabled: true, maxK: 8, maxDatasetCount: 4 },
+      retrieve: { enabled: true, maxK: 8, maxDatasetCount: 8 },
       tools: {
         enabled: true,
-        maxMcpServerCount: 5,
+        maxMcpServerCount: FULL_TAB_TOOLS_MAX,
         allowedMcpServerIds: Object.values(presetIds),
       },
       memory: {
@@ -103,12 +107,12 @@ const templates = [
       retrieve: { enabled: true, maxK: 12, maxDatasetCount: 8 },
       tools: {
         enabled: true,
-        maxMcpServerCount: 8,
+        maxMcpServerCount: FULL_TAB_TOOLS_MAX,
         allowedMcpServerIds: Object.values(presetIds),
       },
       memory: {
         allowedReadKeys: ["session", "checkpoint", "todo", "ledger"],
-        allowedWriteKeys: ["todo", "ledger"],
+        allowedWriteKeys: ["checkpoint", "todo", "ledger"],
       },
     },
   },
@@ -122,21 +126,20 @@ const templates = [
       retrieve: { enabled: true, maxK: 8, maxDatasetCount: 4 },
       tools: {
         enabled: true,
-        maxMcpServerCount: 5,
+        maxMcpServerCount: CHILD_TAB_TOOLS_MAX,
         allowedMcpServerIds: Object.values(presetIds).filter(
           (id) => id !== presetIds.delegation,
         ),
       },
       memory: {
         allowedReadKeys: ["session", "checkpoint", "todo"],
-        allowedWriteKeys: ["todo"],
+        allowedWriteKeys: ["checkpoint", "todo"],
       },
     },
   },
 ];
 
 const mcpRows = [
-  ["Time", presetIds.time, "bb.preset.time.v1"],
   ["Filesystem (data, read-only)", presetIds.fs, "bb.preset.filesystem.v1"],
   ["SQLite (app database)", presetIds.sqlite, "bb.preset.sqlite.v1"],
   ["Fetch (web URL)", presetIds.fetch, "bb.preset.fetch.v1"],

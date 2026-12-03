@@ -1,8 +1,9 @@
 import {
   CompetenceProgramSchema,
   DEFAULT_SEEDED_MCP_NEURAL_MEMORY_SERVER_ID,
+  DEFAULT_SEEDED_MCP_TODO_SERVER_ID,
   type CompetenceProgram,
-  type CompetenceIntent,
+  inferCompetenceIntentFromScope,
 } from "@big-brain/shared";
 import {
   ecanAssuranceProfile,
@@ -16,18 +17,10 @@ import {
 import {
   auditProgramFitsTemplate,
   selectProgramTemplateId,
+  type ProgramTemplateTabScope,
 } from "./program-template-audit.js";
 import { compileCompetenceProgramP0 } from "./p0-compiler.js";
 import type { Env } from "../env.js";
-
-function inferIntent(
-  ragEnabled: boolean,
-  toolsEnabled: boolean,
-  mcpServerCount: number,
-): CompetenceIntent {
-  if (toolsEnabled && mcpServerCount > 0 && !ragEnabled) return "tool_task";
-  return "answer";
-}
 
 export function buildOrchestratorCompetenceProgram(input: {
   env: Env;
@@ -49,11 +42,12 @@ export function buildOrchestratorCompetenceProgram(input: {
 
   const program: CompetenceProgram = {
     version: 1,
-    intent: inferIntent(
-      ragEnabled,
-      input.toolsActive,
-      input.mcpServerIds.length,
-    ),
+    intent: inferCompetenceIntentFromScope({
+      useRag: input.useRag,
+      datasetIdsInScope: input.ragDatasetIds,
+      toolsActive: input.toolsActive,
+      mcpServerIdsInScope: input.mcpServerIds,
+    }),
     retrieve: {
       enabled: ragEnabled,
       datasetIds: input.ragDatasetIds,
@@ -71,14 +65,15 @@ export function buildOrchestratorCompetenceProgram(input: {
       const neuralMemory = input.mcpServerIds.includes(
         DEFAULT_SEEDED_MCP_NEURAL_MEMORY_SERVER_ID,
       );
+      const sessionTodos = input.mcpServerIds.includes(
+        DEFAULT_SEEDED_MCP_TODO_SERVER_ID,
+      );
+      const owmKeys = neuralMemory || sessionTodos ? (["todo", "ledger"] as const) : [];
       const readKeys = input.ecanSessionId
-        ? ["session", "checkpoint", ...(neuralMemory ? ["todo", "ledger"] : [])]
+        ? ["session", "checkpoint", ...owmKeys]
         : [];
       const writeKeys = input.ecanSessionId
-        ? [
-            "checkpoint",
-            ...(neuralMemory ? ["todo", "ledger"] : []),
-          ]
+        ? ["checkpoint", ...owmKeys]
         : [];
       return {
         sessionId: input.ecanSessionId,
@@ -104,6 +99,7 @@ export function auditCompetenceProgramPreExec(
     env?: Env;
     assuranceProfile?: import("@big-brain/shared").EcanAssuranceProfile;
     forcedTemplateId?: string;
+    tabScope?: ProgramTemplateTabScope;
   },
 ): ProgramAuditResult {
   const dataCheck = CompetenceProgramSchema.safeParse(program);
@@ -144,6 +140,7 @@ export function auditCompetenceProgramPreExec(
     }
     const templateId = selectProgramTemplateId(program, {
       forcedTemplateId: options.forcedTemplateId,
+      tabScope: options.tabScope,
     });
     const template = getProgramTemplateById(templateId);
     if (!template) {

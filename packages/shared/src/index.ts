@@ -71,6 +71,18 @@ export {
   type ChatStreamRequest,
   ChatStreamEventSchema,
   type ChatStreamEvent,
+} from "./schemas.js";
+export {
+  ChatStreamErrorClassSchema,
+  type ChatStreamErrorClass,
+  ChatStreamRiskCodeSchema,
+  type ChatStreamRiskCode,
+  ChatStreamErrorBodySchema,
+  type ChatStreamErrorBody,
+  classifyProgramAuditDenyReason,
+  parseChatStreamErrorBody,
+} from "./chat-stream-error.js";
+export {
   ChatRagFootnoteSchema,
   type ChatRagFootnote,
   ChatToolActivityItemSchema,
@@ -98,7 +110,7 @@ export {
   DEFAULT_COMPANION,
 } from "./schemas.js";
 export {
-  DEFAULT_SEEDED_MCP_TIME_SERVER_ID,
+  REMOVED_MCP_SERVER_IDS,
   DEFAULT_SEEDED_MCP_FILESYSTEM_SERVER_ID,
   DEFAULT_SEEDED_MCP_SQLITE_SERVER_ID,
   DEFAULT_SEEDED_MCP_FETCH_SERVER_ID,
@@ -109,7 +121,7 @@ export {
   DEFAULT_MCP_DELEGATION_SERVER_SEED,
   DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID,
   DEFAULT_COMPANION_MCP_SERVER_IDS,
-  DEFAULT_MCP_TIME_SERVER_SEED,
+  COMPANION_MCP_STARTER_SERVER_IDS,
   DEFAULT_MCP_FILESYSTEM_SERVER_SEED,
   DEFAULT_MCP_SQLITE_SERVER_SEED,
   DEFAULT_MCP_FETCH_SERVER_SEED,
@@ -121,11 +133,33 @@ export {
   type McpServerSeedDefinition,
 } from "./mcp-defaults.js";
 export {
+  MCP_PRESET_COMPETENCE,
+  competenceIdForSeededMcpServer,
+} from "./mcp-preset-competence.js";
+export {
+  McpToolArgPolicySchema,
+  McpPresetToolArgRulesSchema,
+  type McpToolArgPolicy,
+  type McpPresetToolArgRules,
+  SubAgentBriefGateLevelSchema,
+  type SubAgentBriefGateLevel,
+  SubAgentPolicySchema,
+  type SubAgentPolicy,
+  suggestCompetenceId,
+  ProgramTemplateCompetenceIdSchema,
+} from "@ecan-framework/core";
+export { DEFAULT_SUB_AGENT_POLICY } from "./sub-agent-policy-defaults.js";
+export {
   SAMPLE_DATASET_GUIDE_ID,
   SAMPLE_DATASET_BOOKS_ID,
   SAMPLE_DATASET_GUIDE_NAME,
   SAMPLE_DATASET_BOOKS_NAME,
 } from "./ecan-catalog-samples.js";
+export {
+  suggestDatasetCompetenceId,
+  suggestMcpCompetenceId,
+  suggestProgramTemplateCompetenceId,
+} from "./competence-id.js";
 export {
   SessionDelegationStatusSchema,
   type SessionDelegationStatus,
@@ -145,29 +179,17 @@ export {
   type DelegationJudgeHold,
 } from "./delegation-judge-hold.js";
 export {
-  suggestDatasetCompetenceId,
-  suggestMcpCompetenceId,
-  suggestProgramTemplateCompetenceId,
-} from "./competence-id.js";
-export {
   SessionJudgeHoldStatusSchema,
   type SessionJudgeHoldStatus,
   SessionJudgeHoldSchema,
   type SessionJudgeHold,
-} from "./session-judge-hold.js";
-export {
-  SubAgentBriefGateLevelSchema,
-  type SubAgentBriefGateLevel,
-  SubAgentPolicySchema,
-  type SubAgentPolicy,
-  DEFAULT_SUB_AGENT_POLICY,
-} from "./sub-agent-policy.js";
-export { parseCursorMcpServersJson, type McpImportEntry, type McpImportParseResult } from "./mcp-import.js";
+} from "./session-judge-hold.js";export { parseCursorMcpServersJson, type McpImportEntry, type McpImportParseResult } from "./mcp-import.js";
 export {
   DEFAULT_STANDARD_VOICE_ID,
   STANDARD_VOICE_NAME,
   STANDARD_VOICE_DESCRIPTION,
   COMPANION_GLOBAL_BASE_PROMPT,
+  COMPANION_GLOBAL_BASE_PROMPT_NO_RAG,
 } from "./voice-defaults.js";
 export {
   ACTIVE_PERSONALITY_STANDARD_LABEL,
@@ -183,11 +205,14 @@ export {
   VOICE_PERSONALITY_PROMPT_MARKER,
   formatRagGroundingBlock,
   formatMcpToolsSystemBlock,
+  mcpToolRulesForServers,
+  type McpToolsSystemBlockOptions,
   formatRagMcpCoexistenceBlock,
   COMPANION_MCP_TOOL_RULES,
   COMPANION_RAG_MCP_COEXISTENCE_RULES,
   type McpToolPromptLine,
   buildVoiceSystemPrompt,
+  omitRetrievalKnowledgeFromSystemPrompt,
   stripVoicePersonalityBlock,
   extractVoicePersonalityBlock,
 } from "./companion-voice.js";
@@ -269,6 +294,8 @@ export {
   type PlaneManifest,
   NcpETurnSummarySchema,
   type NcpETurnSummary,
+  NcpESlicesSchema,
+  type NcpESlices,
   OwmCheckpointSchema,
   type OwmCheckpoint,
   OwmTodoSchema,
@@ -311,10 +338,10 @@ export {
   type NcpBenchArm,
   EcanLabSettingsSchema,
   type EcanLabSettings,
+  EcanToolResultOffloadModeSchema,
+  type EcanToolResultOffloadMode,
   EcanEffectiveConfigSchema,
   type EcanEffectiveConfig,
-} from "./ecan.js";
-export {
   TURN_MEMORY_BLOCK_BEGIN,
   TURN_MEMORY_BLOCK_END,
   ECAN_EPISODIC_BEGIN,
@@ -325,9 +352,8 @@ export {
   publicAssistantPrefixWhileStreaming,
   splitAssistantEpisodicSnapshot,
   type SplitEpisodicResult,
-} from "./ecan-episodic-turn.js";
-export {
   OWM_PROJECTION_BLOCK_MAX_CHARS,
+  OWM_PROJECTION_TURN_BODY_MAX_CHARS,
   OWM_PROJECTION_RECENT_TURNS,
   OWM_PROJECTION_ROLLUP_MIN_TURNS,
   buildOwmProjectionBlock,
@@ -338,13 +364,44 @@ export {
   rollupCheckpointSummaries,
   type EpisodicProjectionMode,
   type OwmProjectionBuildOptions,
-} from "./owm-projection-policy.js";
-export {
+  MCP_TOOL_RESULT_INLINE_MAX_CHARS,
+  MCP_TOOL_POINTER_ACTION_HINT_MAX_CHARS,
+  TOOL_RESULT_OFFLOAD_MODES,
+  buildToolCallPointerArguments,
+  buildToolResultPointerPayload,
+  formatToolResultPointerMessage,
+  type ToolResultOffloadMode,
+  type ToolResultPointerPayload,
+  TOOL_RESULT_OFFLOAD_CLASSES,
+  TOOL_RESULT_DIGEST_MAX_CHARS,
+  classifyToolResultOffload,
+  buildToolResultDigest,
+  type ToolResultOffloadClass,
+  type ToolResultDigest,
+  type ToolTodoDigestRow,
+  buildToolRequestActionHint,
+  buildToolResultActionHint,
+  chooseOwmMemoryBody,
+  tightenEpisodicVerbiage,
+  naiveReplayCharsForTurn,
+  projectionTurnLinePrefix,
+  episodicImpliesToolUse,
+  reconcileMemoryBodyWithToolNames,
+  OWM_CURRENT_USER_DIVIDER,
+  naivePriorTranscriptChars,
+  maxOwmSectionCharsForInvariant,
+  maxMemoryBodyCharsForCheckpoint,
+  shrinkOwmProjectionBlock,
+  OWM_NEURAL_MEMORY_HINTS_MAX_CHARS,
+  buildNeuralMemoryHintsSection,
+  neuralMemoryHintsHaveContent,
+  type BuildNeuralMemoryHintsInput,
+  type OwmLedgerToolPointerHint,
+  type OwmTodoHintLine,
   EcanLlmJudgeMinRiskSchema,
   type EcanLlmJudgeMinRisk,
-} from "./ecan.js";
-export { llmJudgeMeetsAuditThreshold } from "./ncp-llm-judge-gate.js";
-export {
+  inferCompetenceIntentFromScope,
+  llmJudgeMeetsAuditThreshold,
   LlmJudgeVerdictSchema,
   type LlmJudgeVerdict,
   LlmJudgeResponseSchema,
@@ -352,17 +409,26 @@ export {
   parseLlmJudgeResponse,
   LlmJudgeTurnRecordSchema,
   type LlmJudgeTurnRecord,
-} from "./ncp-llm-judge.js";
-export {
   ECAN_AUDIT_RISK_BANDS,
   ECAN_AUDIT_RISK_LABELS,
   ECAN_AUDIT_RISK_SEVERITY,
   computeTurnAuditRiskBand,
   computeTurnSavingsPercent,
   formatSessionRiskMicroLabel,
+  sessionPromptTokenPair,
+  type SessionPromptTokenPair,
+  formatSessionSavingsBarLabel,
+  formatSessionSavingsTooltip,
   formatSessionSavingsMicroLabel,
   formatTurnAuditLabel,
+  turnPromptTokenPair,
+  type TurnPromptTokenPair,
+  accumulatePromptTokenTotals,
+  cumulativePromptTokenPairForTurn,
+  computeCumulativeSavingsPercent,
+  formatCumulativeSavingsTooltip,
   formatTurnSavingsLabel,
+  formatTurnSavingsTooltip,
   rollupSessionEcanIndicators,
   maxAuditRiskBand,
   computeFallbackCounterfactualTokens,
@@ -374,7 +440,7 @@ export {
   type TurnAuditRiskOptions,
   type TurnSavingsLabelOptions,
   type TurnSavingsOptions,
-} from "./ecan-chat-indicators.js";
+} from "@ecan-framework/core";
 export {
   VoiceAdapterStatusSchema,
   type VoiceAdapterStatus,

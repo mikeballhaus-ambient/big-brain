@@ -1,10 +1,10 @@
 # v2.0-C — ECAN in Big Brain (compact intelligence)
 
 **Status:** Planning stub — **Phase 1 reference code landed** (see [`../docs/ecan-mapping.md`](../docs/ecan-mapping.md), [`../plans/ecan-reference-implementation.md`](../plans/ecan-reference-implementation.md)).  
-**Framing:** Big Brain is the **first ECAN reference app** — this track turns [`ecan/whitepaper.md`](ecan/whitepaper.md) into product behavior and **measured efficiency** ([`ecan/energy-quantification.md`](ecan/energy-quantification.md)).  
+**Framing:** Big Brain is the **ECAN reference app** — this track turns [`ecan/ecan-framework-specification-v1.1.md`](ecan/ecan-framework-specification-v1.1.md) into product behavior and **measured efficiency** ([`ecan/energy-quantification.md`](ecan/energy-quantification.md)).  
 **Roadmap:** [`../plans/v2-roadmap.md`](../plans/v2-roadmap.md) · **Tiers:** [`../docs/gpu-model-tiers.md`](../docs/gpu-model-tiers.md), [`../docs/model-stack.md`](../docs/model-stack.md)
 
-**Framework (umbrella):** [`ecan/whitepaper.md`](ecan/whitepaper.md) · [`ecan/executive-summary.md`](ecan/executive-summary.md) — **ECAN**, **SPINE**, **OWM**, **CCP**, **NCP**. Implementation MVP not decided here.
+**Framework (umbrella):** [`ecan/ecan-framework-specification-v1.1.md`](ecan/ecan-framework-specification-v1.1.md) · [`ecan/executive-summary.md`](ecan/executive-summary.md) — **ECAN**, **SPINE**, **OWM**, **CCP**, **NCP**.
 
 ## Problem statement (draft)
 
@@ -139,7 +139,7 @@ sequenceDiagram
 
 **CompetenceProgram** (working schema — not locked):
 
-- `intent`: answer | how_to | tool_task | clarify
+- `intent`: answer | how_to | tool_task | clarify — **host-derived** from tab scope (Knowledge + MCP toggles), not P0 LLM output
 - `subquestions[]`: optional decomposition
 - `retrieve`: datasets, queries, k, focus
 - `tools[]`: allowed MCP calls with rationale

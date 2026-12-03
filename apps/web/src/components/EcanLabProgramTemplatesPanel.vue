@@ -10,7 +10,10 @@ import {
   fetchCompetenceCatalog,
   type CompetenceCatalogResponse,
 } from "@/api/ecan";
-import type { ProgramTemplateUpsertBody } from "@big-brain/shared";
+import type {
+  CompetenceProgramTemplate,
+  ProgramTemplateUpsertBody,
+} from "@big-brain/shared";
 import EcanLabProgramTemplateDialog from "@/components/EcanLabProgramTemplateDialog.vue";
 
 const props = withDefaults(
@@ -94,6 +97,17 @@ async function remove(row: CompetenceCatalogResponse["programTemplates"][number]
 }
 
 defineExpose({ reload });
+
+function toolsColumnLabel(tools: CompetenceProgramTemplate["tools"]): string {
+  if (!tools.enabled) return "off";
+  if (tools.allowedMcpServerIds?.length) {
+    return `${tools.allowedMcpServerIds.length} MCP`;
+  }
+  if (tools.maxMcpServerCount > 0) {
+    return `${tools.maxMcpServerCount} MCP (legacy cap)`;
+  }
+  return "on";
+}
 </script>
 
 <template>
@@ -137,11 +151,7 @@ defineExpose({ reload });
         </Column>
         <Column header="Tools">
           <template #body="{ data }">
-            {{
-              data.template.tools.enabled
-                ? `≤${data.template.tools.maxMcpServerCount} MCP`
-                : "off"
-            }}
+            {{ toolsColumnLabel(data.template.tools) }}
           </template>
         </Column>
         <Column header="Actions">
@@ -199,11 +209,7 @@ defineExpose({ reload });
       </Column>
       <Column header="Tools">
         <template #body="{ data }">
-          {{
-            data.template.tools.enabled
-              ? `≤${data.template.tools.maxMcpServerCount} MCP`
-              : "off"
-          }}
+          {{ toolsColumnLabel(data.template.tools) }}
         </template>
       </Column>
       <Column header="Actions">
@@ -236,6 +242,7 @@ defineExpose({ reload });
     :existing-template-ids="
       catalog?.programTemplates.map((t) => t.competenceId) ?? []
     "
+    :catalog-mcp-servers="catalog?.mcpServers ?? []"
     @saved="reload"
   />
 </template>

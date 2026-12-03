@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { splitAssistantEpisodicSnapshot } from "@big-brain/shared";
 
 const props = defineProps<{
   content: string;
 }>();
 
 const parsed = computed(() => {
-  const text = props.content.trim();
+  const text = splitAssistantEpisodicSnapshot(props.content).publicText.trim();
   if (!text) return { kind: "empty" as const };
   const lines = text.split(/\n/);
   const numbered = lines
@@ -18,7 +19,7 @@ const parsed = computed(() => {
       items: numbered.map((l) => l.replace(/^\d+\.\s+/, "")),
     };
   }
-  return { kind: "text" as const, text: props.content };
+  return { kind: "text" as const, text };
 });
 </script>
 

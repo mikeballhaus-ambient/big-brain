@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "rulesByCompetenceId": {
+    "bb.preset.filesystem.v1": {
+      "deniedPathGlobs": ["**/.env", "**/secrets/**", "**/*.pem", "**/*.key"]
+    },
+    "bb.preset.fetch.v1": {
+      "allowedFetchUrlPatterns": [
+        "https://www.w3.org/**",
+        "https://example.com/**",
+        "https://example.org/**"
+      ],
+      "deniedFetchUrlPatterns": [
+        "http://169.254.*",
+        "http://metadata/**",
+        "https://metadata.**"
+      ]
+    },
+    "bb.preset.sqlite.v1": {
+      "deniedSqlTables": [
+        "ecan_competence_catalog",
+        "ecan_lab_policy",
+        "ecan_turn_metrics"
+      ],
+      "deniedSqlPatterns": ["\\bpragma\\b", "\\battach\\b"]
+    }
+  }
+}

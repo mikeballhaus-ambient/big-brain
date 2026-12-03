@@ -1,6 +1,6 @@
 # NCP battery — automating quality judgment (adopter guide)
 
-Normative scoring: [ECAN spec §7](../ecan/ecan-framework-specification-v1.1.md). Reference harness: [`docs/ncp-benchmark.md`](../docs/ncp-benchmark.md).
+Normative scoring: [ECAN spec §7](ecan/ecan-framework-specification-v1.1.md). Reference harness: [`docs/ncp-benchmark.md`](../docs/ncp-benchmark.md).
 
 The reference app **does not** use an LLM-as-judge on the hot path (P4 remains deterministic). An **optional** post-turn judge may run when chat **audit risk** meets `BB_ECAN_LLM_JUDGE_MIN_RISK` — see [`ncp-llm-judge-gate.md`](ncp-llm-judge-gate.md). External reviewers still need a **repeatable** way to score **task success** and **grounding** when comparing arms **A / B / C / ECAN**. This note describes layers adopters can automate.
 
@@ -24,7 +24,7 @@ Best for CI and for spec audits. Extend [`scripts/eval/ncp-chat-tasks.json`](../
 
 ## Layer 2 — Golden outputs (string / regex)
 
-Fixed prompts with **expected substrings** or regex on `assistantMessage.content` (e.g. Time MCP turn must match `/\d{4}-\d{2}-\d{2}/`).
+Fixed prompts with **expected substrings** or regex on `assistantMessage.content` (e.g. todo walkthrough turn must mention `todo_add`).
 
 | Pros | Cons |
 |------|------|

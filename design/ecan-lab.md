@@ -18,11 +18,13 @@ Subnav on each page switches between these routes. Page lede copy uses `EcanLabP
 
 ## Configuration merge
 
-1. **Env** — `BB_ECAN_REFERENCE`, `BB_COMPACT_COMPILER`, `BB_ECAN_ASSURANCE_PROFILE`, `BB_NCP_BENCHMARK_MODE` (see [`docs/local-ecan-testing.md`](../docs/local-ecan-testing.md)).
-2. **Lab store** — when `BB_ECAN_LAB=1`, SQLite `ecan_lab_policy` (`EcanLabSettingsSchema` JSON) overrides env per-field.
+1. **Env** — `BB_ECAN_REFERENCE`, `BB_COMPACT_COMPILER`, `BB_ECAN_ASSURANCE_PROFILE`, `BB_NCP_BENCHMARK_MODE`, `BB_ECAN_CHAT_PROMPT_DEBUG`, `BB_ECAN_TOOL_RESULT_OFFLOAD` (see [`docs/local-ecan-testing.md`](../docs/local-ecan-testing.md)).
+2. **Lab store** — when `BB_ECAN_LAB=1`, SQLite `ecan_lab_policy` (`EcanLabSettingsSchema` JSON) overrides env per-field (including **chatPromptDebug** and **toolResultOffload** — no API restart).
 3. **Effective** — `GET /api/v1/ecan/effective` exposes merged values and `sources.*` (`env` vs `lab`).
 
 `DELETE /api/v1/ecan/lab` clears the SQLite policy row and returns env-only effective config. Legacy `data/ecan-lab.json` is not deleted (optional re-seed if row empty on next boot).
+
+**§1.5 savings preset (UI):** ECAN on · compact compiler **off** · chat prompt debug **on** · tool result offload **hybrid** · NCP arm **ecan**.
 
 ## Chat integration
 

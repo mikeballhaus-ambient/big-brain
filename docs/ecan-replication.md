@@ -36,7 +36,9 @@ export BB_ECAN_LLM_JUDGE_MIN_RISK=medium
 - `GET /api/v1/ecan/ncp/report?sessionId=&limit=`
 - `GET /api/v1/ecan/sessions/:id/checkpoints`
 
-Sample report shape: [`samples/ncp-reference-run.json`](samples/ncp-reference-run.json).
+Sample report shape (arm **a** vs **ecan**, quality floor + gross/variable-slice ε): [`samples/ncp-reference-run.json`](samples/ncp-reference-run.json).
+
+When citing results: report **quality floor** with ε; prefer **variable-slice ε** for history/OWM claims and **gross ε** for end-to-end product prefill (includes shared system+MCP floor). Default CCP compile for efficiency scoring is **orchestrator** — do not enable P0 compact compiler unless measuring that option separately. KV-cache reuse on the inference server can shrink baseline deltas (spec §10).
 
 ## Spec map
 

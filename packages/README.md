@@ -1,9 +1,10 @@
-# Packages (placeholder)
+# Packages
 
-| Path | Status |
-|------|--------|
-| `shared/` | Not created — Zod schemas + types (Phase 1) |
+| Path | Package | Role |
+|------|---------|------|
+| [`shared/`](shared/) | `@big-brain/shared` | Product Zod schemas, MCP/voice defaults; re-exports `@ecan-framework/core` |
 
-Future candidates: `ingest-core`, `llm-client` (internal OpenAI client to `llm` service).
+ECAN framework packages are consumed from npm: `@ecan-framework/core`, `@ecan-framework/node`  
+([GitHub](https://github.com/mikeballhaus-ambient/ecan-framework) · [org](https://www.npmjs.com/org/ecan-framework)).
 
-Handoff: [`../plans/cursor-session-handoff.md`](../plans/cursor-session-handoff.md).
+See [`../plans/ecan-package-segregation.md`](../plans/ecan-package-segregation.md).

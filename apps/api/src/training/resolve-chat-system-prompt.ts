@@ -19,7 +19,10 @@ import {
   listVoices,
   setActiveVoice,
 } from "./voice-registry-store.js";
-import type { VoiceTrainingConfigPatch } from "@big-brain/shared";
+import type {
+  CompanionPatchRequest,
+  VoiceTrainingConfigPatch,
+} from "@big-brain/shared";
 
 /** Base agent instructions only — never includes an active voice personality block. */
 export function getCompanionBaseSystemPrompt(env: Env): string {
@@ -85,7 +88,13 @@ export function activateVoicePersonality(
   }
 
   const config = patchVoiceTrainingConfig(env, configPatch);
-  const companion = patchCompanion(env, { systemPrompt: base });
+  const companionPatch: CompanionPatchRequest = {
+    systemPrompt: base,
+  };
+  if (isStandardVoiceId(voiceId)) {
+    companionPatch.defaultMcpServerIds = [];
+  }
+  const companion = patchCompanion(env, companionPatch);
 
   return {
     voice: getVoice(env, voiceId)!,

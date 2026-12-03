@@ -2,7 +2,7 @@
 
 **Purpose:** Bootstrap a **new chat** when Cursor workspace root is **`big-brain/`**.
 
-**Last updated:** November 2026 · **MVP slice:** Grow (Acquire/Ingest/Train stub), RAG chat, Companion profile, ingest jobs · See [`verification-runbook.md`](verification-runbook.md)
+**Last updated:** December 2026 · **v1 shipped:** Grow, RAG chat, MCP tools, ECAN reference lab, NCP evals · See [`verification-runbook.md`](verification-runbook.md)
 
 **Full doc index:** [`documentation-map.md`](documentation-map.md)
 
@@ -10,7 +10,7 @@
 
 ## One-line pitch
 
-**Big Brain** — companion chat app whose knowledge **grows additively** via stepped config: **Acquire → Ingest (RAG) → optional Train**. **First reference app for [ECAN](../design/ecan/whitepaper.md)** (proving ground for the framework + documented efficiency). **Tagline (internal):** *ECAN is the method; Big Brain is the proof.* **Dev Container** (required) + **Docker Compose** (**Chroma + `llm-chat` + `llm-embed`**).
+**Big Brain** — companion chat app whose knowledge **grows additively** via **Acquire → Ingest (RAG) → optional Train**. Open **reference app** for **[ECAN](../design/ecan/ecan-framework-specification-v1.1.md)** (*ECAN is the method; Big Brain is the proof*). **Dev Container** (required) + **Docker Compose** (**Chroma + `llm-chat` + `llm-embed`**).
 
 ---
 
@@ -18,10 +18,8 @@
 
 | Item | Value |
 |------|--------|
-| **How to open** | WSL folder → **Dev Containers: Reopen in Container** — [`../docs/devcontainer.md`](../docs/devcontainer.md) |
-| **Canonical clone** | `~/projects/big-brain` on Ubuntu WSL (`/home/mikeb/projects/big-brain`) |
-| **Do not use for daily work** | Duplicate under `C:\Users\...\LLM_Workspace\big-brain` (stale risk) |
-| **Stack up** | `npm run docker:up` inside dev container |
+| **How to open** | Clone → **Dev Containers: Reopen in Container** — [`../docs/devcontainer.md`](../docs/devcontainer.md) |
+| **Stack up** | `npm run docker:up` (or `npm run dev`) inside the dev container |
 | **Smoke test** | `curl -s http://localhost:4100/api/v1/runtime/status` → `overall: "running"` |
 | **UI (dev)** | `npm run dev` → http://localhost:5174 (Vite proxy → API :4101) |
 | **Local data** | Repo root `data/` only (`DATA_DIR`); obsolete `apps/api/data/` auto-merged + removed on API start — [`../docs/dev-environments.md`](../docs/dev-environments.md) |
@@ -62,8 +60,8 @@ Deep dives: [`documentation-map.md`](documentation-map.md).
 | **Training** | Pillar 3 only; **`compose --profile train`** — not native Windows TRL in API |
 | **UI** | Vue 3 + PrimeVue + Tailwind; **not** Gradio for product |
 | **API** | Node **Fastify** + Zod |
-| **Git** | Own repo; parent `LLM_Workspace` gitignores `big-brain/` |
-| **Repo path** | **One** clone; WSL ext4 before Reopen in Container |
+| **Git** | This repository’s own `.git` |
+| **ECAN packaging** | npm `@ecan-framework/core` + `@ecan-framework/node` `^0.1.0` — [`ecan-package-segregation.md`](ecan-package-segregation.md) |
 
 Defaults: [`open-decisions.md`](open-decisions.md).
 
@@ -101,7 +99,8 @@ Diagrams: [`../docs/architecture.md`](../docs/architecture.md), [`../design/dock
 | Monorepo | Root `package.json`, workspaces, `docker:up` / `down` / `logs` |
 | `apps/api` | Fastify — runtime routes + `POST /api/v1/chat/stream` (SSE → **llm-chat** completions) |
 | `apps/web` | Vue shell + **`/chat`** (`ChatView`) — Companion thread, streaming send; Runtime settings |
-| `packages/shared` | Zod runtime types + `ChatStreamRequest` / events; `DEFAULT_COMPANION` system prompt |
+| npm `@ecan-framework/*` | `@ecan-framework/core` + `@ecan-framework/node` `^0.1.0` ([ecan-framework](https://github.com/mikeballhaus-ambient/ecan-framework)) |
+| `packages/shared` | Zod runtime types + `ChatStreamRequest` / events; re-exports `@ecan-framework/core`; `DEFAULT_COMPANION` system prompt |
 | `runtime/compose` | chroma + **vLLM `llm-chat` + `llm-embed`** + api + web (`--profile app`) |
 | `.devcontainer/` | Node 22 + docker-outside-of-docker |
 

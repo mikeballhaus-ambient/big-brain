@@ -5,6 +5,7 @@ import type {
   EcanAssuranceProfile,
   EcanPlaneId,
   NcpBenchArm,
+  NcpESlices,
   NcpETurnSummary,
   OwmCommitSummary,
   PlaneManifest,
@@ -40,6 +41,46 @@ export function buildNcpETurnSummary(input: {
   };
 }
 
+/** Gross vs variable-slice ε given shared system+tools floor. */
+export function buildNcpESlices(input: {
+  actualPromptTokens: number;
+  baselinePromptTokens: number;
+  sharedFloorPromptTokens: number;
+}): NcpESlices {
+  const floor = Math.max(0, input.sharedFloorPromptTokens);
+  const actual = Math.max(0, input.actualPromptTokens);
+  const baseline = Math.max(0, input.baselinePromptTokens);
+  const variableSliceActualTokens = Math.max(0, actual - floor);
+  const variableSliceBaselineTokens = Math.max(0, baseline - floor);
+  const grossEpsilon =
+    baseline > 0 && baseline >= actual
+      ? Math.min(1, Math.max(0, 1 - actual / baseline))
+      : baseline > 0 && actual > baseline
+        ? 0
+        : null;
+  const variableSliceEpsilon =
+    variableSliceBaselineTokens > 0 &&
+    variableSliceBaselineTokens >= variableSliceActualTokens
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            1 - variableSliceActualTokens / variableSliceBaselineTokens,
+          ),
+        )
+      : variableSliceBaselineTokens > 0 &&
+          variableSliceActualTokens > variableSliceBaselineTokens
+        ? 0
+        : null;
+  return {
+    sharedFloorPromptTokens: floor,
+    variableSliceActualTokens,
+    variableSliceBaselineTokens,
+    grossEpsilon,
+    variableSliceEpsilon,
+  };
+}
+
 export function buildPlaneManifest(input: {
   sessionId?: string;
   assuranceProfile: EcanAssuranceProfile;
@@ -59,8 +100,13 @@ export function buildPlaneManifest(input: {
   promptMessageCount?: number;
   promptProjection?: "owm" | "full_history";
   counterfactualPromptTokens?: number;
+  estimatedPromptTokensOverride?: number;
+  ncpESlices?: NcpESlices;
   llmJudgePriorTurn?: PlaneManifest["llmJudgePriorTurn"];
 }): PlaneManifest {
+  const estimatedPromptTokens =
+    input.estimatedPromptTokensOverride ??
+    estimatePromptTokens(input.estimatedPromptChars);
   return {
     framework: "ECAN",
     specVersion: "1.1",
@@ -77,7 +123,7 @@ export function buildPlaneManifest(input: {
           ? true
           : undefined,
     },
-    estimatedPromptTokens: estimatePromptTokens(input.estimatedPromptChars),
+    estimatedPromptTokens,
     ragHitCount: input.ragHitCount,
     toolRoundCount: input.toolRoundCount,
     competenceProgram: input.competenceProgram,
@@ -85,6 +131,7 @@ export function buildPlaneManifest(input: {
     owmCommit: input.owmCommit,
     p3ViaMcp: input.p3ViaMcp,
     ncpE: input.ncpE,
+    ncpESlices: input.ncpESlices,
     ncpBenchArm: input.ncpBenchArm,
     promptMessageCount: input.promptMessageCount,
     promptProjection: input.promptProjection,

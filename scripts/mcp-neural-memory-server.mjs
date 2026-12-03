@@ -77,7 +77,8 @@ const TOOLS = [
   },
   {
     name: "memory_todo_mutate",
-    description: "Add task items or update their status for this session.",
+    description:
+      "Add todos or update status (pending, in_progress, done, cancelled). Use cancelled to dismiss items from the open list; list ids with memory_todo_list first.",
     inputSchema: {
       type: "object",
       properties: {
@@ -109,6 +110,19 @@ const TOOLS = [
         },
       },
       required: ["sessionId"],
+    },
+  },
+  {
+    name: "memory_ledger_get",
+    description:
+      "Fetch one OWM ledger row by id (e.g. tool_execution from a pointer). Session-scoped.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionId: { type: "string", format: "uuid" },
+        eventId: { type: "string", format: "uuid" },
+      },
+      required: ["sessionId", "eventId"],
     },
   },
   {
@@ -173,6 +187,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               provenance: "tool",
             }),
           },
+        );
+        break;
+      }
+      case "memory_ledger_get": {
+        data = await apiFetch(
+          `/api/v1/ecan/sessions/${encodeURIComponent(args.sessionId)}/ledger/${encodeURIComponent(args.eventId)}`,
         );
         break;
       }

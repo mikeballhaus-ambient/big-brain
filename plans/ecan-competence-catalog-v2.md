@@ -29,7 +29,7 @@ Extend [`mcp-competence-catalog.json`](../apps/api/src/ecan/data/mcp-competence-
 {
   "version": 2,
   "entries": [
-    { "kind": "mcp_server", "mcpServerId": "...", "competenceId": "bb.preset.time.v1", "signature": "..." },
+    { "kind": "mcp_server", "mcpServerId": "...", "competenceId": "bb.preset.todo.v1", "signature": "..." },
     { "kind": "dataset", "datasetId": "uuid", "competenceId": "bb.dataset.guide.v1", "signature": "..." },
     { "kind": "program_template", "competenceId": "bb.program.answer-with-rag.v1", "template": { "version": 1, "intent": "answer", "retrieve": { "enabled": true, "k": 8 }, "tools": { "enabled": false } }, "signature": "..." }
   ]

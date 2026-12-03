@@ -150,7 +150,7 @@ onUnmounted(() => {
         >
           <div class="max-h-[min(18rem,42vh)] overflow-y-auto p-3">
             <p class="m-0 mb-3 text-xs text-muted-color">
-              Open OWM todos for this chat tab. Use Session todos MCP or ask the agent to add
+              Open todos for this chat tab. Enable Session todos under Tools, or ask the agent to add
               reminders.
             </p>
             <p v-if="loading" class="m-0 text-sm text-muted-color">Loading…</p>

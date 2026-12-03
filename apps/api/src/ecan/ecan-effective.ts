@@ -1,4 +1,9 @@
-import type { EcanEffectiveConfig, EcanAssuranceProfile, NcpBenchArm } from "@big-brain/shared";
+import type {
+  EcanEffectiveConfig,
+  EcanAssuranceProfile,
+  EcanToolResultOffloadMode,
+  NcpBenchArm,
+} from "@big-brain/shared";
 import type { Env } from "../env.js";
 import { isEcanLabApiEnabled, readEcanLabSettings } from "./ecan-lab-store.js";
 
@@ -13,9 +18,30 @@ function pick<T>(
   return { value: envVal, source: "env" };
 }
 
+function envChatPromptDebug(): boolean {
+  const v = process.env.BB_ECAN_CHAT_PROMPT_DEBUG?.trim().toLowerCase();
+  return v === "1" || v === "true";
+}
+
+function envToolResultOffload(
+  ecanReferenceOn: boolean,
+): EcanToolResultOffloadMode {
+  const raw = process.env.BB_ECAN_TOOL_RESULT_OFFLOAD?.trim().toLowerCase();
+  if (raw === "inline" || raw === "pointer" || raw === "hybrid") return raw;
+  return ecanReferenceOn ? "hybrid" : "inline";
+}
+
 export function getEcanEffectiveConfig(env: Env): EcanEffectiveConfig {
   const labEnabled = isEcanLabApiEnabled(env);
-  const lab = labEnabled ? readEcanLabSettings(env) : {};
+  let lab: import("@big-brain/shared").EcanLabSettings = {};
+  if (labEnabled) {
+    try {
+      lab = readEcanLabSettings(env);
+    } catch {
+      // Unit tests / early boot without initDb — env-only merge.
+      lab = {};
+    }
+  }
 
   const ecanRef = pick(
     env.BB_ECAN_REFERENCE !== false,
@@ -37,6 +63,16 @@ export function getEcanEffectiveConfig(env: Env): EcanEffectiveConfig {
     lab.ncpBenchmarkMode,
     labEnabled,
   );
+  const promptDebug = pick(
+    envChatPromptDebug(),
+    lab.chatPromptDebug,
+    labEnabled,
+  );
+  const offload = pick(
+    envToolResultOffload(ecanRef.value),
+    lab.toolResultOffload,
+    labEnabled,
+  );
 
   const defaultArm: NcpBenchArm | null | undefined =
     labEnabled && lab.defaultNcpBenchArm !== undefined
@@ -51,11 +87,15 @@ export function getEcanEffectiveConfig(env: Env): EcanEffectiveConfig {
     ncpBenchmarkMode: bench.value,
     defaultNcpBenchArm: defaultArm ?? null,
     chatApplyDefaultBenchArm: Boolean(lab.chatApplyDefaultBenchArm),
+    chatPromptDebug: promptDebug.value,
+    toolResultOffload: offload.value,
     sources: {
       ecanReference: ecanRef.source,
       compactCompiler: compact.source,
       assuranceProfile: profile.source,
       ncpBenchmarkMode: bench.source,
+      chatPromptDebug: promptDebug.source,
+      toolResultOffload: offload.source,
     },
   };
 }

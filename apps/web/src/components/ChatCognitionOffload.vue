@@ -1,85 +1,120 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import type { PlaneManifest } from "@big-brain/shared";
+import ChatMetaDisclosure from "@/components/ChatMetaDisclosure.vue";
 
 const props = defineProps<{
   manifest: PlaneManifest;
 }>();
 
-const open = ref(false);
+const suffix = computed(() =>
+  props.manifest.p3ViaMcp ? "Via tools" : undefined,
+);
 
-const retrieveLine = computed(() => {
-  const r = props.manifest.competenceProgramDetail?.retrieve;
-  if (!r) return null;
-  if (!r.enabled) return "Retrieve off";
-  return `Retrieve k=${r.k} · ${r.datasetIds.length} dataset(s)`;
-});
+type CognitionRow = {
+  label: string;
+  value: string;
+  warn?: boolean;
+};
 
-const memoryLine = computed(() => {
-  const m = props.manifest.competenceProgramDetail?.memory;
-  if (!m?.sessionId) return null;
-  const read = m.readKeys.join(", ") || "—";
-  const write = m.writeKeys.join(", ") || "—";
-  return `Memory session · read [${read}] · write [${write}]`;
-});
+const rows = computed((): CognitionRow[] => {
+  const m = props.manifest;
+  const out: CognitionRow[] = [];
 
-const judgeLine = computed(() => {
-  const j = props.manifest.llmJudgePriorTurn;
-  if (!j) return null;
-  return `Prior judge (turn ${j.turnIndex}): ${j.verdict} · grounded ${j.grounded} — ${j.rationale}`;
-});
-
-const owmLine = computed(() => {
-  const c = props.manifest.owmCommit;
-  if (!c) return null;
-  if (!c.committed) {
-    return c.blockReason ? `OWM blocked: ${c.blockReason}` : "OWM not committed";
+  let planes = m.planesActive.join(" + ");
+  if (m.competenceProgram) {
+    planes += ` · ${m.competenceProgram.intent} (${m.competenceProgram.compiler})`;
   }
-  return `OWM turn ${c.turnIndex ?? "?"} · ${c.todoCount} todo(s) · ${c.ledgerEventsThisTurn} ledger event(s) this turn`;
+  out.push({ label: "Planes", value: planes });
+
+  const r = m.competenceProgramDetail?.retrieve;
+  if (r) {
+    out.push({
+      label: "Retrieve",
+      value: r.enabled
+        ? `k=${r.k} · ${r.datasetIds.length} dataset(s)`
+        : "Off",
+    });
+  }
+
+  const mem = m.competenceProgramDetail?.memory;
+  if (mem?.sessionId) {
+    const read = mem.readKeys.join(", ") || "—";
+    const write = mem.writeKeys.join(", ") || "—";
+    out.push({
+      label: "Memory",
+      value: `read [${read}] · write [${write}]`,
+    });
+  }
+
+  const j = m.llmJudgePriorTurn;
+  if (j) {
+    out.push({
+      label: "Prior judge",
+      value: `turn ${j.turnIndex}: ${j.verdict} · grounded ${j.grounded} — ${j.rationale}`,
+      warn: true,
+    });
+  }
+
+  const c = m.owmCommit;
+  if (c) {
+    if (!c.committed) {
+      out.push({
+        label: "Session memory",
+        value: c.blockReason ? `Blocked — ${c.blockReason}` : "Not committed",
+        warn: true,
+      });
+    } else {
+      out.push({
+        label: "Session memory",
+        value: `turn ${c.turnIndex ?? "?"} · ${c.todoCount} todo(s) · ${c.ledgerEventsThisTurn} ledger event(s)`,
+      });
+    }
+  }
+
+  if (m.ragHitCount != null) {
+    out.push({ label: "RAG hits", value: String(m.ragHitCount) });
+  }
+  if (m.toolRoundCount != null) {
+    out.push({ label: "Tool rounds", value: String(m.toolRoundCount) });
+  }
+
+  if (m.owmCommit?.episodicSnapshotStored) {
+    let ep = `Saved for turn ${m.owmCommit.turnIndex ?? "?"}`;
+    if (m.owmCommit.episodicProjection) {
+      ep += ` · projection ${m.owmCommit.episodicProjection}`;
+    }
+    out.push({ label: "Episodic", value: ep });
+  }
+
+  return out;
 });
 </script>
 
 <template>
-  <div class="m-0 mt-2 border-t border-surface pt-2 text-xs dark:border-surface-600">
-    <button
-      type="button"
-      class="flex w-full items-center gap-1 text-left text-muted-color hover:text-color"
-      :aria-expanded="open"
-      @click="open = !open"
-    >
-      <span class="shrink-0" aria-hidden="true">{{ open ? "▾" : "▸" }}</span>
-      <span>
-        Cognition offload
-        <template v-if="manifest.p3ViaMcp"> · P3 via MCP</template>
-      </span>
-    </button>
-    <ul v-show="open" class="mt-2 list-none space-y-1 pl-4 text-muted-color">
-      <li>
-        Planes {{ manifest.planesActive.join("+") }}
-        <template v-if="manifest.competenceProgram">
-          · {{ manifest.competenceProgram.intent }}
-          ({{ manifest.competenceProgram.compiler }})
-        </template>
-      </li>
-      <li v-if="retrieveLine">{{ retrieveLine }}</li>
-      <li v-if="memoryLine">{{ memoryLine }}</li>
-      <li v-if="judgeLine" class="text-amber-700 dark:text-amber-400">
-        {{ judgeLine }}
-      </li>
-      <li v-if="owmLine">{{ owmLine }}</li>
-      <li v-if="manifest.ragHitCount != null">
-        RAG hits: {{ manifest.ragHitCount }}
-      </li>
-      <li v-if="manifest.toolRoundCount != null">
-        Tool rounds: {{ manifest.toolRoundCount }}
-      </li>
-      <li v-if="manifest.owmCommit?.episodicSnapshotStored">
-        Episodic snapshot from this reply saved for turn
-        {{ manifest.owmCommit.turnIndex }}
-        <template v-if="manifest.owmCommit.episodicProjection">
-          (projection: {{ manifest.owmCommit.episodicProjection }})
-        </template>
-      </li>
-    </ul>
-  </div>
+  <ChatMetaDisclosure
+    show-label="Show cognition offload"
+    hide-label="Hide cognition offload"
+    :suffix="suffix"
+    max-panel-class="max-h-80"
+    :pre-wrap="false"
+  >
+    <dl class="m-0 space-y-2">
+      <div
+        v-for="(row, i) in rows"
+        :key="i"
+        class="grid grid-cols-[minmax(5.5rem,7.5rem)_1fr] gap-x-3 gap-y-0.5 sm:grid-cols-[7.5rem_1fr]"
+      >
+        <dt class="m-0 font-medium text-muted-color">
+          {{ row.label }}
+        </dt>
+        <dd
+          class="m-0 break-words"
+          :class="row.warn ? 'text-amber-700 dark:text-amber-400' : 'text-color'"
+        >
+          {{ row.value }}
+        </dd>
+      </div>
+    </dl>
+  </ChatMetaDisclosure>
 </template>

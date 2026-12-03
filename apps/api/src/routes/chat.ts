@@ -6,6 +6,7 @@ import {
   type ChatToolActivityItem,
   type RagHit,
   formatMcpToolsSystemBlock,
+  omitRetrievalKnowledgeFromSystemPrompt,
   formatEcanEpisodicTurnInstruction,
   type PlaneManifest,
 } from "@big-brain/shared";
@@ -19,7 +20,17 @@ import { retrieveRagHits } from "../rag/retrieve.js";
 import { buildRagSystemPrompt } from "../rag/rag-prompt.js";
 import { resolveMcpServersForChat } from "../mcp/resolve-servers.js";
 import { connectMcpServersForChat } from "../mcp/mcp-chat-session.js";
-import { buildOpenAiToolsFromServers } from "../mcp/tool-schema.js";
+import {
+  formatMcpConnectionHint,
+  isMcpConnectionClosedError,
+  McpServerToolError,
+} from "../mcp/mcp-connection-errors.js";
+import { mcpRuntimePool } from "../mcp/mcp-runtime-pool.js";
+import {
+  buildOpenAiToolsFromServers,
+  estimateOpenAiToolsChars,
+  filterOpenAiToolsByMcpServerIds,
+} from "../mcp/tool-schema.js";
 import { runMcpToolAgentLoop, type LlmChatMessage } from "../mcp/chat-tool-loop.js";
 import { streamPlainLlmChat } from "./chat-stream-plain.js";
 import {
@@ -37,7 +48,15 @@ import { filterMcpServersByAssurance } from "../ecan/competence-catalog.js";
 import { ecanAssuranceProfile, isEcanReferenceEnabled } from "../ecan/p4-audit.js";
 import { orchestratorTodosFromUserMessage } from "../ecan/owm-todo-orchestrator.js";
 import { getActiveChildDelegation } from "../session-delegation-store.js";
-import { DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID } from "@big-brain/shared";
+import {
+  DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID,
+  classifyProgramAuditDenyReason,
+} from "@big-brain/shared";
+import { replyChatStreamFailure } from "../ecan/chat-stream-error.js";
+import {
+  formatLlmContextLengthHint,
+  isLlmContextLengthError,
+} from "../llm/context-length-error.js";
 import {
   assertBenchArmAllowed,
   resolveNcpBench,
@@ -48,11 +67,20 @@ import {
   readEcanLabSettings,
 } from "../ecan/ecan-lab-store.js";
 import { projectMessagesForNcp } from "../ecan/ncp-prompt-projection.js";
-import { estimatePromptTokens } from "../ecan/plane-manifest.js";
+import {
+  buildNcpESlices,
+  estimatePromptTokens,
+} from "../ecan/plane-manifest.js";
 import { resolveEpisodicSnapshotFromTurn } from "../ecan/owm-episodic-snapshot.js";
 import { scheduleOptionalLlmJudge } from "../ecan/ncp-llm-judge.js";
 import { checkSessionExecutionBlocked } from "../ecan/session-execution-gate.js";
 import type { NcpBenchArm } from "@big-brain/shared";
+import {
+  buildPromptDebugPayload,
+  finalizeChatPromptDebugTurn,
+  isChatPromptDebugEnabled,
+  writeChatPromptDebugTurn,
+} from "../ecan/chat-prompt-debug-log.js";
 
 function sseLine(reply: { raw: NodeJS.WritableStream }, data: unknown) {
   reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
@@ -77,8 +105,10 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
   app.post("/api/v1/chat/stream", async (request, reply) => {
     const parsed = ChatStreamRequestSchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.status(400).send({
+      return replyChatStreamFailure(reply, 400, {
         error: "Invalid chat request",
+        errorClass: "operational_error",
+        riskCode: "request_invalid",
         details: parsed.error.flatten(),
       });
     }
@@ -97,14 +127,17 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
     try {
       assertBenchArmAllowed(env, ncpBenchArm);
     } catch (err) {
-      return reply.status(400).send({
+      return replyChatStreamFailure(reply, 400, {
         error: err instanceof Error ? err.message : "Invalid NCP bench arm",
+        errorClass: "operational_error",
+        riskCode: "ncp_bench_config",
       });
     }
 
     const bench = resolveNcpBench(env, ncpBenchArm);
     const benchArmForManifest: NcpBenchArm | undefined =
       bench.arm === "production" ? undefined : bench.arm;
+    const promptDebugTurnId = randomUUID();
 
     const companion = getCompanion(env);
     const clientMessages = parsed.data.messages;
@@ -118,8 +151,9 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
     if (ecanSessionId) {
       const execGate = checkSessionExecutionBlocked(env, ecanSessionId);
       if (execGate.blocked) {
-        return reply.status(423).send({
+        return replyChatStreamFailure(reply, 423, {
           error: execGate.error,
+          errorClass: "supervisor_hold",
           riskCode: execGate.riskCode,
         });
       }
@@ -144,8 +178,13 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
       try {
         assertRagScopeOrThrow(env, ragDatasetIds, companion.datasetIds);
       } catch (err) {
-        return reply.status(400).send({
-          error: err instanceof Error ? err.message : "RAG scope rejected by P4",
+        return replyChatStreamFailure(reply, 400, {
+          error:
+            err instanceof Error
+              ? err.message
+              : "This knowledge selection isn’t allowed for the current policy.",
+          errorClass: "assurance_blocked",
+          riskCode: "rag_scope",
         });
       }
     }
@@ -158,10 +197,6 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
     const ragFocusDatasetIds = companion.ragFocusDatasetIds.filter((id) =>
       ragDatasetIds.includes(id),
     );
-
-    const activeDatasetNames = ragDatasetIds
-      .map((id) => getDatasetById(id)?.name)
-      .filter((name): name is string => Boolean(name));
 
     const { servers: mcpServers, toolsActive } = resolveMcpServersForChat(
       env,
@@ -225,9 +260,11 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
       mcpServerIds.length === 0 &&
       assuranceProfile === "high-assurance"
     ) {
-      return reply.status(400).send({
+      return replyChatStreamFailure(reply, 400, {
         error:
           "No signed MCP competencies for this turn (high-assurance profile)",
+        errorClass: "assurance_blocked",
+        riskCode: "mcp_catalog",
       });
     }
 
@@ -261,10 +298,24 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
         competenceProgram,
         companion.datasetIds,
         mcpServerIds,
-        { env, assuranceProfile, forcedTemplateId: competenceTemplateId },
+        {
+          env,
+          assuranceProfile,
+          forcedTemplateId: competenceTemplateId,
+          tabScope: {
+            useRag: effectiveUseRag,
+            datasetIdsInScope: ragDatasetIds,
+            toolsActive,
+            mcpServerIdsInScope: mcpServerIds,
+          },
+        },
       );
       if (!programAudit.ok) {
-        return reply.status(400).send({ error: programAudit.reason });
+        return replyChatStreamFailure(reply, 400, {
+          error: programAudit.reason,
+          errorClass: "assurance_blocked",
+          riskCode: classifyProgramAuditDenyReason(programAudit.reason),
+        });
       }
       request.log.debug(
         { competenceProgram: competenceProgramSummary },
@@ -304,6 +355,12 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
       ragAttempted && ragHits.length === 0 && ragRetrievalErrors.length > 0;
     const ragRetrievalErrorHint =
       ragRetrievalErrors[0]?.slice(0, 200) ?? undefined;
+
+    const activeDatasetNames = ragAttempted
+      ? ragDatasetIds
+          .map((id) => getDatasetById(id)?.name)
+          .filter((name): name is string => Boolean(name))
+      : [];
 
     const buildStreamDoneRag = () => ({
       ragHits: ragHits.length > 0 ? ragHits : undefined,
@@ -363,17 +420,58 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
         episodicSnapshotProvenance?:
           | import("@big-brain/shared").OwmProvenance;
         episodicInBand?: boolean;
+        llmPrefillTokensActualSum?: number;
+        llmPrefillTokensHypotheticalSum?: number;
+        toolResultOffloadCount?: number;
+        /** OpenAI tools[] JSON chars actually sent this turn. */
+        toolsSchemaChars?: number;
+        /** Full companion tools[] chars (pre-filter) for counterfactual / floor. */
+        counterfactualToolsSchemaChars?: number;
+        /** Full companion system (non-compact MCP rules) for counterfactual / floor. */
+        counterfactualSystemContent?: string;
       },
     ) => {
       applySessionTodosFromUser();
       const systemContent =
         extras.llmMessages.find((m) => m.role === "system")?.content ??
         systemPrompt;
-      const counterfactualPromptTokens = estimatePromptTokens(
+      const companionSystem =
+        extras.counterfactualSystemContent ?? systemContent;
+      const ecanToolsChars = extras.toolsSchemaChars ?? 0;
+      const companionToolsChars =
+        extras.counterfactualToolsSchemaChars ?? ecanToolsChars;
+      const llmCalls = Math.max(1, (extras.toolRoundCount ?? 0) + 1);
+      const ecanToolsTok =
+        estimatePromptTokens(ecanToolsChars) * llmCalls;
+      const companionToolsTok =
+        estimatePromptTokens(companionToolsChars) * llmCalls;
+
+      const counterfactualFirstPassMessages = estimatePromptTokens(
         estimateMessagesChars(
-          openAiMessagesForLlm(clientMessages, systemContent),
+          openAiMessagesForLlm(clientMessages, companionSystem),
         ),
       );
+      const firstPassActualMessages = estimatePromptTokens(
+        estimateMessagesChars(extras.llmMessages),
+      );
+      const messageActualSum =
+        extras.llmPrefillTokensActualSum ?? firstPassActualMessages;
+      const messageHypoSum =
+        extras.llmPrefillTokensHypotheticalSum ?? firstPassActualMessages;
+      const actualTokens = messageActualSum + ecanToolsTok;
+      const counterfactualPromptTokens =
+        counterfactualFirstPassMessages +
+        companionToolsTok +
+        Math.max(0, messageHypoSum - firstPassActualMessages);
+
+      const sharedFloorPromptTokens =
+        estimatePromptTokens(companionSystem.length + companionToolsChars) *
+        llmCalls;
+      const ncpESlices = buildNcpESlices({
+        actualPromptTokens: actualTokens,
+        baselinePromptTokens: counterfactualPromptTokens,
+        sharedFloorPromptTokens,
+      });
 
       const ecan = finalizeEcanTurn({
         env,
@@ -399,9 +497,12 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
         compiler: competenceProgram?.compiler,
         p0CompilePass: compileSource === "p0",
         counterfactualPromptTokens,
+        estimatedPromptTokens: actualTokens,
+        ncpESlices,
         episodicSnapshot: extras.episodicSnapshot,
         episodicSnapshotProvenance: extras.episodicSnapshotProvenance,
         episodicInBand: extras.episodicInBand,
+        assistantPublicText: extras.assistantText,
       });
       return {
         planeManifest: ecan.planeManifest,
@@ -439,8 +540,14 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
       };
     };
 
+    const baseSystemForTurn = ragAttempted
+      ? resolveEffectiveSystemPromptForChat(env)
+      : omitRetrievalKnowledgeFromSystemPrompt(
+          resolveEffectiveSystemPromptForChat(env),
+        );
+
     let systemPrompt = buildRagSystemPrompt(
-      resolveEffectiveSystemPromptForChat(env),
+      baseSystemForTurn,
       ragHits,
       companion.ragExtraGroundingRules,
       ragFocusDatasetIds,
@@ -457,6 +564,31 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
 
     const resolved = await resolveLlmModelId(env);
     let llmMessages = openAiMessagesForLlm(userMessages, systemPrompt);
+    let mcpToolNamesForDebug: string[] | undefined;
+
+    const writePromptDebugSnapshot = (messagesForLlm: ChatMessage[]) => {
+      if (!isChatPromptDebugEnabled(env)) return;
+      const systemContent =
+        messagesForLlm.find((m) => m.role === "system")?.content ?? systemPrompt;
+      const counterfactual = openAiMessagesForLlm(clientMessages, systemContent);
+      const payload = buildPromptDebugPayload({
+        turnId: promptDebugTurnId,
+        ecanSessionId,
+        promptProjection: bench.promptProjection,
+        ncpBenchArm: benchArmForManifest,
+        lastUserPreview: lastUser,
+        clientMessages,
+        projectedClientMessages: userMessages,
+        actualLlmMessages: messagesForLlm,
+        counterfactualLlmMessages: counterfactual,
+        modelId: resolved.modelId,
+        temperature: companion.temperature,
+        toolNames: mcpToolNamesForDebug,
+      });
+      writeChatPromptDebugTurn(env, payload, request.log).catch((err) => {
+        request.log.warn({ err }, "ecan chat prompt debug write failed");
+      });
+    };
 
     reply.hijack();
     reply.raw.writeHead(200, {
@@ -486,7 +618,11 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
     };
 
     const fail = (message: string) => {
-      sseLine(reply, { type: "error", message });
+      sseLine(reply, {
+        type: "error",
+        message,
+        errorClass: "operational_error",
+      });
       reply.raw.end();
     };
 
@@ -512,21 +648,77 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
           return;
         }
 
-        const { tools, routes } = await buildOpenAiToolsFromServers(connected);
+        let tools: Awaited<
+          ReturnType<typeof buildOpenAiToolsFromServers>
+        >["tools"];
+        let routes: Awaited<
+          ReturnType<typeof buildOpenAiToolsFromServers>
+        >["routes"];
+        try {
+          ({ tools, routes } = await buildOpenAiToolsFromServers(connected));
+        } catch (err) {
+          if (!isMcpConnectionClosedError(err)) throw err;
+          request.log.warn({ err }, "MCP listTools failed — reconnecting pool");
+          await Promise.all(
+            mcpServersFiltered.map((s) => mcpRuntimePool.evict(s.id)),
+          );
+          connected = await connectMcpServersForChat(mcpServersFiltered, env);
+          ({ tools, routes } = await buildOpenAiToolsFromServers(connected));
+        }
 
-          const toolPromptLines = tools.map((t) => ({
-            openAiName: t.function.name,
-            description: t.function.description,
-          }));
+          const companionTools = tools;
+          const companionRoutes = routes;
+          const companionToolsSchemaChars =
+            estimateOpenAiToolsChars(companionTools);
+          if (
+            bench.ecanEnabled &&
+            competenceProgram?.tools.enabled &&
+            competenceProgram.tools.mcpServerIds.length > 0
+          ) {
+            ({ tools, routes } = filterOpenAiToolsByMcpServerIds(
+              companionTools,
+              companionRoutes,
+              competenceProgram.tools.mcpServerIds,
+            ));
+          }
+          const ecanToolsSchemaChars = estimateOpenAiToolsChars(tools);
+
+          mcpToolNamesForDebug = tools.map((t) => t.function.name);
+
           const systemWithMcp =
             llmMessages.find((m) => m.role === "system")?.content ?? systemPrompt;
-          const mergedSystem =
-            systemWithMcp +
-            formatMcpToolsSystemBlock(
-              mcpServersFiltered.map((s) => s.name),
-              toolPromptLines,
-            );
+          const serverNamesForPrompt = (
+            competenceProgram?.tools.enabled
+              ? mcpServersFiltered.filter((s) =>
+                  competenceProgram.tools.mcpServerIds.includes(s.id),
+                )
+              : mcpServersFiltered
+          ).map((s) => s.name);
+          const useCompactMcp =
+            bench.ecanEnabled && bench.promptProjection === "owm";
+          const mcpBlockOpts = {
+            chatTabSessionId: ecanSessionId,
+            retrievalActive: ragAttempted,
+            toolsProvidedInRequest: true as const,
+          };
+          const companionMcpBlock = formatMcpToolsSystemBlock(
+            serverNamesForPrompt.length
+              ? serverNamesForPrompt
+              : mcpServersFiltered.map((s) => s.name),
+            undefined,
+            mcpBlockOpts,
+          );
+          const ecanMcpBlock = formatMcpToolsSystemBlock(
+            serverNamesForPrompt.length
+              ? serverNamesForPrompt
+              : mcpServersFiltered.map((s) => s.name),
+            undefined,
+            { ...mcpBlockOpts, compact: useCompactMcp },
+          );
+          const companionSystemWithMcp = systemWithMcp + companionMcpBlock;
+          const mergedSystem = systemWithMcp + ecanMcpBlock;
           llmMessages = openAiMessagesForLlm(userMessages, mergedSystem);
+          writePromptDebugSnapshot(llmMessages);
 
           if (tools.length === 0) {
             request.log.warn("MCP connected but no tools listed — plain chat");
@@ -564,6 +756,9 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
               episodicSnapshotProvenance: presented.episodicSnapshotProvenance,
               episodicInBand: presented.episodicInBand,
               toolActivity: toolActivity.length ? toolActivity : undefined,
+              toolsSchemaChars: ecanToolsSchemaChars,
+              counterfactualToolsSchemaChars: companionToolsSchemaChars,
+              counterfactualSystemContent: companionSystemWithMcp,
             });
             finishOptionalLlmJudge(
               ecanExtras.planeManifest,
@@ -598,6 +793,20 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
               ? makeToolAuditCallback(env)
               : undefined,
             stripEcanEpisodicFromStream: ecanEpisodicTurn,
+            chatTabSessionId: ecanSessionId,
+            promptDebugTurnId,
+          });
+
+          void finalizeChatPromptDebugTurn(env, {
+            ecanSessionId,
+            turnId: promptDebugTurnId,
+            toolRoundCount: loopResult.toolRoundCount,
+            toolResultOffloadCount: loopResult.toolResultOffloadCount,
+            llmPrefillTokensActualSum: loopResult.llmPrefillTokensActualSum,
+            llmPrefillTokensHypotheticalSum:
+              loopResult.llmPrefillTokensHypotheticalSum,
+          }).catch((err) => {
+            request.log.warn({ err }, "ecan chat prompt debug finalize failed");
           });
 
           const messageId = randomUUID();
@@ -618,6 +827,10 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
             p4BlockedCount: loopResult.p4BlockedCount,
             spawnBlocked: loopResult.spawnBlocked,
             toolRoundCount: loopResult.toolRoundCount,
+            llmPrefillTokensActualSum: loopResult.llmPrefillTokensActualSum,
+            llmPrefillTokensHypotheticalSum:
+              loopResult.llmPrefillTokensHypotheticalSum,
+            toolResultOffloadCount: loopResult.toolResultOffloadCount,
             outputCharEstimate: (presented.publicText || "").length,
             assistantText: presented.publicText || "",
             rawAssistantText: loopResult.assistantText || "",
@@ -625,6 +838,9 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
             episodicSnapshotProvenance: presented.episodicSnapshotProvenance,
             episodicInBand: presented.episodicInBand,
             toolActivity: toolActivity.length ? toolActivity : undefined,
+            toolsSchemaChars: ecanToolsSchemaChars,
+            counterfactualToolsSchemaChars: companionToolsSchemaChars,
+            counterfactualSystemContent: companionSystemWithMcp,
           });
           finishOptionalLlmJudge(
             ecanExtras.planeManifest,
@@ -641,6 +857,8 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
           reply.raw.end();
         return;
       }
+
+      writePromptDebugSnapshot(llmMessages);
 
       const { assistantText: rawAssistantText, messageId } =
         await streamPlainLlmChat({
@@ -687,7 +905,16 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
       reply.raw.end();
     } catch (err) {
       request.log.error({ err }, "chat stream failed");
-      fail(err instanceof Error ? err.message : "stream failed");
+      const raw = err instanceof Error ? err.message : "stream failed";
+      let message = raw;
+      if (err instanceof McpServerToolError) {
+        message = `${formatMcpConnectionHint(err.server.name)} (${raw})`;
+      } else if (isMcpConnectionClosedError(err)) {
+        message = `${formatMcpConnectionHint()} (${raw})`;
+      } else if (isLlmContextLengthError(err)) {
+        message = `${formatLlmContextLengthHint()} (${raw.slice(0, 200)})`;
+      }
+      fail(message);
     }
   });
 }

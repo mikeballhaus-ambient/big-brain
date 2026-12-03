@@ -14,16 +14,23 @@
 ## Daily development (`npm run dev`)
 
 1. Starts **Chroma + llm-embed + llm-chat** (GPU). If `data/training/voice-config.json` is **adapter** or **merged** and weights exist, `dev-infra-up.mjs` adds `compose.voice-lora.yml` / `compose.voice-llm.yml` on **llm-chat only**.
-2. Runs **shared** `tsc -w`, **API** `tsx watch` on `:4101`, **Vite** on **`:5174`** (proxies `/api` → API).
+2. Runs **shared** `tsc -w`, **API** `tsx watch` on `:4101`, **Vite** on **`:5174`** (proxies `/api` → API). The API **does not** force-recreate `llm-chat` on boot when the container already matches voice-config (only waits for the LoRA model id on `/v1/models`).
 
 Browser: **http://localhost:5174** (override with `VITE_DEV_PORT`).
 
 ```bash
-npm run dev              # infra + wait + shared + api + vite
+npm run dev              # infra + wait + shared + api + vite (skips compose up if infra already running)
+npm run dev:infra:pull   # optional image pull (avoids surprise llm-chat recreate on every dev)
 npm run dev:infra:down   # stop chroma + llm-chat + llm-embed
 ```
 
+`dev:infra` no longer runs `docker compose pull` on every `npm run dev` (that often triggered **Recreate** on llm-chat). It **skips** `compose up` whenever chroma, embed, and chat are already running (voice overlay is read from SQLite `voice_training_config`, same as the API — not stale `voice-config.json`). Force a fresh `up`: `npm run dev:infra:down` then `npm run dev`, or `BB_DEV_INFRA_FORCE=1 npm run dev:infra`.
+
 Embed design: [`../../design/embed-runtime.md`](../../design/embed-runtime.md).
+
+### llm-chat request logs
+
+`llm-chat` runs vLLM with `--enable-log-requests`. **`BB_VLLM_LOGGING_LEVEL=DEBUG`** (+ default `BB_VLLM_REQUEST_BODY_LOG_LEVEL=DEBUG`) logs the full **`POST /v1/chat/completions` JSON** in container stdout. See [`../../docs/local-ecan-testing.md`](../../docs/local-ecan-testing.md) (API `BB_ECAN_CHAT_PROMPT_DEBUG` is usually easier for ECAN vs baseline).
 
 ## Prod-like smoke (`npm run docker:up`)
 

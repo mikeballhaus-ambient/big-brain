@@ -11,8 +11,13 @@ import {
   isEcanReferenceEnabled,
 } from "./p4-audit.js";
 import {
+  auditMcpToolArguments,
+  getEffectiveMcpToolArgPolicy,
+} from "./mcp-tool-arg-audit.js";
+import {
   buildNcpETurnSummary,
   buildPlaneManifest,
+  estimatePromptTokens,
   planesForTurn,
 } from "./plane-manifest.js";
 import { commitOwmCheckpoint } from "./owm-store.js";
@@ -68,9 +73,13 @@ export function finalizeEcanTurn(input: {
   compiler?: "orchestrator" | "p0";
   p0CompilePass?: boolean;
   counterfactualPromptTokens?: number;
+  /** When set, replaces first-pass char heuristic (includes tool-loop prefill sum). */
+  estimatedPromptTokens?: number;
+  ncpESlices?: import("@big-brain/shared").NcpESlices;
   episodicSnapshot?: string;
   episodicSnapshotProvenance?: import("@big-brain/shared").OwmProvenance;
   episodicInBand?: boolean;
+  assistantPublicText?: string;
 }): { planeManifest?: PlaneManifest; ecanSessionId?: string } {
   const ecanOn =
     input.ecanEnabled !== undefined
@@ -110,6 +119,7 @@ export function finalizeEcanTurn(input: {
       promptMessageCount: input.promptMessageCount,
       promptProjection: input.promptProjection ?? "full_history",
       counterfactualPromptTokens: input.counterfactualPromptTokens,
+      ncpESlices: input.ncpESlices,
     });
     return { planeManifest, ecanSessionId: input.sessionId };
   }
@@ -128,8 +138,11 @@ export function finalizeEcanTurn(input: {
     (input.p0CompilePass ? 1 : 0) +
     Math.max(0, input.toolRoundCount);
 
+  const effectivePromptTokens =
+    input.estimatedPromptTokens ??
+    estimatePromptTokens(input.promptCharEstimate);
   const ncpE = buildNcpETurnSummary({
-    promptChars: input.promptCharEstimate,
+    promptChars: effectivePromptTokens * 4,
     outputChars: input.outputCharEstimate,
     forwardPasses,
   });
@@ -146,6 +159,7 @@ export function finalizeEcanTurn(input: {
     episodicSnapshot: input.episodicSnapshot,
     episodicSnapshotProvenance: input.episodicSnapshotProvenance,
     episodicInBand: input.episodicInBand,
+    assistantPublicText: input.assistantPublicText,
   });
 
   const p3ViaMcp = usesNeuralMemoryMcp(input.toolNamesUsed);
@@ -194,6 +208,8 @@ export function finalizeEcanTurn(input: {
     promptMessageCount: input.promptMessageCount,
     promptProjection: input.promptProjection,
     counterfactualPromptTokens: input.counterfactualPromptTokens,
+    estimatedPromptTokensOverride: input.estimatedPromptTokens,
+    ncpESlices: input.ncpESlices,
     llmJudgePriorTurn,
   });
 
@@ -212,12 +228,39 @@ export function assertRagScopeOrThrow(
   }
 }
 
+export type ToolAuditInput = {
+  openAiToolName: string;
+  routeKnown: boolean;
+  mcpServerId?: string;
+  mcpToolName?: string;
+  arguments?: Record<string, unknown>;
+};
+
 export function makeToolAuditCallback(env: Env) {
   if (!isEcanReferenceEnabled(env)) return undefined;
   const profile = ecanAssuranceProfile(env);
-  return (input: { openAiToolName: string; routeKnown: boolean }) => {
+  const argPolicy = getEffectiveMcpToolArgPolicy(env);
+  return (input: ToolAuditInput) => {
     const result = auditToolCall(input.openAiToolName, input.routeKnown, profile);
-    return { allow: result.ok, reason: result.ok ? undefined : result.reason };
+    if (!result.ok) {
+      return { allow: false, reason: result.reason };
+    }
+    if (
+      argPolicy?.enabled &&
+      input.routeKnown &&
+      input.mcpServerId &&
+      input.mcpToolName
+    ) {
+      const argAudit = auditMcpToolArguments(argPolicy, {
+        mcpServerId: input.mcpServerId,
+        mcpToolName: input.mcpToolName,
+        arguments: input.arguments ?? {},
+      });
+      if (!argAudit.ok) {
+        return { allow: false, reason: argAudit.reason };
+      }
+    }
+    return { allow: true };
   };
 }
 

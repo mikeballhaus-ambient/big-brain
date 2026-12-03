@@ -14,7 +14,7 @@ It does **not** share the chat agent’s tool loop and does **not** re-run P4.
 
 ## Verdicts: allow | deny | human_review
 
-The judge must return JSON (parsed by `parseLlmJudgeResponse` in `packages/shared/src/ncp-llm-judge.ts`):
+The judge must return JSON (parsed by `parseLlmJudgeResponse` in `packages/ecan-core/src/ncp-llm-judge.ts`):
 
 | Verdict | Meaning |
 |---------|---------|
@@ -34,7 +34,7 @@ Plus `grounded`: `yes` | `no` | `unclear` and a short `rationale`.
 | `medium` | Run when turn audit band is **medium** or **high** |
 | `high` | Run only on **high** band |
 
-Bands come from [`ecan-chat-indicators.ts`](../packages/shared/src/ecan-chat-indicators.ts).
+Bands come from [`ecan-chat-indicators.ts`](../packages/ecan-core/src/ecan-chat-indicators.ts).
 
 ## What we do with the response
 
@@ -79,7 +79,7 @@ See [`agent-supervisor-hold-pattern.md`](agent-supervisor-hold-pattern.md) for m
 
 - `apps/api/src/ecan/ncp-llm-judge.ts`
 - `apps/api/src/ecan/llm-judge-store.ts`
-- `packages/shared/src/ncp-llm-judge-gate.ts`
-- `packages/shared/src/ncp-llm-judge.ts`
+- `packages/ecan-core/src/ncp-llm-judge-gate.ts`
+- `packages/ecan-core/src/ncp-llm-judge.ts`
 
 See [`ncp-quality-judging.md`](ncp-quality-judging.md) layer 4.

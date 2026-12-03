@@ -57,7 +57,7 @@ See [`../design/docker-stack.md`](../design/docker-stack.md).
 | `llm-chat` | vLLM + CUDA | Chat OpenAI `/v1` |
 | `llm-embed` | vLLM + CUDA | Embeddings OpenAI `/v1` |
 
-**Networking:** API uses `http://chroma:8000`, `http://llm:8081/v1` — not `127.0.0.1` inside containers.
+**Networking:** API uses `http://chroma:8000`, `http://llm-chat:8081/v1`, `http://llm-embed:8082/v1` — not `127.0.0.1` inside containers.
 
 **Volumes:**
 

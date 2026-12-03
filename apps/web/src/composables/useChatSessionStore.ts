@@ -5,10 +5,27 @@ import {
   type ChatSessionRecord,
   type StoredChatMessage,
 } from "@/db/chat-db";
+import { mergeStoredMessageLists } from "@/db/merge-stored-messages";
+import {
+  cloneStoredMessagesForIdb,
+  pruneHollowAssistantShells,
+} from "@/lib/chat-message-persist";
 
 const sessions = ref<ChatSessionRecord[]>([]);
 
-let ragSettingsWriteChain: Promise<void> = Promise.resolve();
+/** Serialize Dexie session mutations (messages vs scopes) to avoid stale read-modify-write overwrites. */
+let sessionWriteChain: Promise<void> = Promise.resolve();
+
+function enqueueSessionWrite(job: () => Promise<void>): Promise<void> {
+  const next = sessionWriteChain.then(job);
+  sessionWriteChain = next.catch(() => {});
+  return next;
+}
+
+/** Await before page hide / tab switch so the last message write is not clobbered. */
+export function flushSessionWrites(): Promise<void> {
+  return sessionWriteChain;
+}
 
 export type SessionChatScopeSettings = {
   enabledDatasetIds: string[];
@@ -23,13 +40,12 @@ export function enqueueSessionRagSettings(
   id: string,
   settings: SessionChatScopeSettings,
 ): Promise<void> {
-  const job = ragSettingsWriteChain.then(() => saveSessionChatScopes(id, settings));
-  ragSettingsWriteChain = job.catch(() => {});
-  return job;
+  return enqueueSessionWrite(() => saveSessionChatScopes(id, settings));
 }
 
+/** @deprecated Use flushSessionWrites */
 export function flushSessionRagSettings(): Promise<void> {
-  return ragSettingsWriteChain;
+  return flushSessionWrites();
 }
 
 function summarizeTitle(text: string): string {
@@ -51,8 +67,10 @@ export async function createSession(): Promise<ChatSessionRecord> {
     updatedAt: now,
     messages: [],
   };
-  await chatDb.sessions.add(record);
-  await refreshSessionList();
+  await enqueueSessionWrite(async () => {
+    await chatDb.sessions.add(record);
+    await refreshSessionList();
+  });
   return record;
 }
 
@@ -89,15 +107,19 @@ export async function createDelegatedChatSession(input: {
       scopesLocked: true,
     },
   };
-  await chatDb.sessions.add(record);
-  await refreshSessionList();
+  await enqueueSessionWrite(async () => {
+    await chatDb.sessions.add(record);
+    await refreshSessionList();
+  });
   return record;
 }
 
 /** Deletes session; returns id to open next (new session if none left). */
 export async function deleteSession(id: string): Promise<string> {
-  await chatDb.sessions.delete(id);
-  await refreshSessionList();
+  await enqueueSessionWrite(async () => {
+    await chatDb.sessions.delete(id);
+    await refreshSessionList();
+  });
   if (sessions.value.length === 0) {
     const created = await createSession();
     return created.id;
@@ -120,10 +142,7 @@ async function saveSessionChatScopes(
   id: string,
   settings: SessionChatScopeSettings,
 ): Promise<void> {
-  const existing = await chatDb.sessions.get(id);
-  if (!existing) return;
-  await chatDb.sessions.put({
-    ...existing,
+  const updated = await chatDb.sessions.update(id, {
     enabledDatasetIds: settings.enabledDatasetIds,
     ragEnabled: settings.ragEnabled,
     enabledMcpServerIds: settings.enabledMcpServerIds,
@@ -131,45 +150,54 @@ async function saveSessionChatScopes(
     ncpBenchArm: settings.ncpBenchArm,
     updatedAt: Date.now(),
   });
+  if (!updated) return;
   await refreshSessionList();
 }
 
-/** Pre-stream chat 400 (P4 scope, program audit, HA catalog, etc.). */
+/** Pre-stream assurance_blocked deny (P4 program audit, HA catalog, etc.). */
 export async function recordSessionPreTurnAuditFailure(
   sessionId: string,
 ): Promise<void> {
-  const existing = await chatDb.sessions.get(sessionId);
-  if (!existing) return;
-  const count = (existing.ecanPreTurnAuditFailures ?? 0) + 1;
-  await chatDb.sessions.put({
-    ...existing,
-    ecanPreTurnAuditFailures: count,
-    updatedAt: Date.now(),
+  await enqueueSessionWrite(async () => {
+    const existing = await chatDb.sessions.get(sessionId);
+    if (!existing) return;
+    const count = (existing.ecanPreTurnAuditFailures ?? 0) + 1;
+    await chatDb.sessions.update(sessionId, {
+      ecanPreTurnAuditFailures: count,
+      updatedAt: Date.now(),
+    });
+    await refreshSessionList();
   });
-  await refreshSessionList();
 }
 
 export async function saveSessionMessages(
   id: string,
   messages: StoredChatMessage[],
 ): Promise<void> {
-  const existing = await chatDb.sessions.get(id);
-  if (!existing) return;
+  await enqueueSessionWrite(async () => {
+    const existing = await chatDb.sessions.get(id);
+    if (!existing) return;
 
-  const now = Date.now();
-  let title = existing.title;
-  if (title === "New chat") {
-    const firstUser = messages.find((m) => m.role === "user");
-    if (firstUser) title = summarizeTitle(firstUser.content);
-  }
+    const now = Date.now();
+    let title = existing.title;
+    if (title === "New chat") {
+      const firstUser = messages.find((m) => m.role === "user");
+      if (firstUser) title = summarizeTitle(firstUser.content);
+    }
 
-  await chatDb.sessions.put({
-    ...existing,
-    messages,
-    updatedAt: now,
-    title,
+    const mergedMessages = cloneStoredMessagesForIdb(
+      pruneHollowAssistantShells(
+        mergeStoredMessageLists(existing.messages, messages),
+      ),
+    );
+
+    await chatDb.sessions.update(id, {
+      messages: mergedMessages,
+      title,
+      updatedAt: now,
+    });
+    await refreshSessionList();
   });
-  await refreshSessionList();
 }
 
 export function useChatSessionStore() {
@@ -184,5 +212,6 @@ export function useChatSessionStore() {
     saveSessionMessages,
     enqueueSessionRagSettings,
     flushSessionRagSettings,
+    flushSessionWrites,
   };
 }

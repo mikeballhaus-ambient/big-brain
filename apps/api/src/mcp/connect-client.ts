@@ -6,6 +6,7 @@ import type { Env } from "../env.js";
 import { MCP_CHAT_CONNECT_TIMEOUT_MS } from "./constants.js";
 import { headersToRecord } from "./mcp-headers.js";
 import { validateMcpHttpUrl } from "./validate-mcp-url.js";
+import { mcpLog, mcpLogFailure, mcpLogVerbose, mcpServerSummary } from "./mcp-debug-log.js";
 
 export type ConnectedMcpServer = {
   config: McpServerConfig;
@@ -52,17 +53,44 @@ export async function connectMcpClient(
     const command = config.command?.trim();
     if (!command) throw new Error(`MCP server "${config.name}" has no command`);
     assertSafeCommand(command);
+    const apiBase = `http://127.0.0.1:${env.PORT}`;
+    const childEnv: Record<string, string> = {
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(
+          (entry): entry is [string, string] => entry[1] !== undefined,
+        ),
+      ),
+      ...(config.env ?? {}),
+      BB_API_URL: config.env?.BB_API_URL?.trim() || apiBase,
+    };
     const transport = new StdioClientTransport({
       command,
       args: config.args ?? [],
-      env: config.env,
+      env: childEnv,
       cwd: config.cwd,
       stderr: "pipe",
     });
-    transport.stderr?.on("data", () => {
-      /* keep MCP server stderr off the API console */
+    transport.stderr?.on("data", (chunk: Buffer | string) => {
+      const text = (typeof chunk === "string" ? chunk : chunk.toString())
+        .trim()
+        .slice(0, 4000);
+      if (!text) return;
+      mcpLog(
+        mcpLogVerbose(env) ? "debug" : "warn",
+        "MCP server stderr",
+        { ...mcpServerSummary(config), stderr: text },
+        env,
+      );
     });
-    await connectWithTimeout(client, transport);
+    try {
+      await connectWithTimeout(client, transport);
+    } catch (err) {
+      mcpLogFailure("MCP stdio connect failed", config, err, {
+        bbApiUrl: childEnv.BB_API_URL,
+      });
+      throw err;
+    }
+    mcpLog("debug", "MCP stdio connected", mcpServerSummary(config), env);
     return { config, client };
   }
 
@@ -77,7 +105,13 @@ export async function connectMcpClient(
         headers: headerRecord,
       },
     });
-    await connectWithTimeout(client, transport);
+    try {
+      await connectWithTimeout(client, transport);
+    } catch (err) {
+      mcpLogFailure("MCP HTTP connect failed", config, err, { url: urlRaw });
+      throw err;
+    }
+    mcpLog("debug", "MCP HTTP connected", mcpServerSummary(config), env);
     return { config, client };
   }
 

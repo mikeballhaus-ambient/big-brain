@@ -23,3 +23,23 @@ export function previewText(text: string, max = 240): string {
   if (trimmed.length <= max) return trimmed;
   return `${trimmed.slice(0, max)}…`;
 }
+
+/** Chat UI tool row: preserve newlines; pretty-print JSON when possible (no 240-char cap). */
+export function toolResultPreviewForChat(
+  text: string,
+  max = MCP_MAX_TOOL_RESULT_CHARS,
+): string {
+  const trimmed = text.trim();
+  if (!trimmed) return "(empty tool result)";
+  const tryPrettyJson = (candidate: string): string | null => {
+    try {
+      return JSON.stringify(JSON.parse(candidate), null, 2);
+    } catch {
+      return null;
+    }
+  };
+  const pretty = tryPrettyJson(trimmed);
+  const body = pretty ?? trimmed;
+  if (body.length <= max) return body;
+  return `${body.slice(0, max)}\n… (${body.length - max} more chars)`;
+}

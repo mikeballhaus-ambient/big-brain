@@ -94,6 +94,63 @@ function assertAdapterVoiceArtifacts(env: Env): void {
   }
 }
 
+const LLM_CONTAINER_NAME = "big-brain-llm-chat-1";
+
+/** Running container argv (null if missing or inspect failed). */
+export async function readLlmChatContainerCmd(): Promise<string[] | null> {
+  return new Promise((resolve) => {
+    const child = spawn(
+      "docker",
+      ["inspect", LLM_CONTAINER_NAME, "--format", "{{json .Config.Cmd}}"],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const chunks: string[] = [];
+    child.stdout?.on("data", (c: Buffer) => chunks.push(c.toString()));
+    child.on("close", (code) => {
+      if (code !== 0) {
+        resolve(null);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(chunks.join("").trim());
+        resolve(Array.isArray(parsed) ? (parsed as string[]) : null);
+      } catch {
+        resolve(null);
+      }
+    });
+    child.on("error", () => resolve(null));
+  });
+}
+
+/** Compare running llm-chat argv with voice-config (not /v1/models listing). */
+export async function llmContainerMatchesVoicePlan(env: Env): Promise<boolean> {
+  const cmd = await readLlmChatContainerCmd();
+  if (!cmd?.length) return false;
+  const joined = cmd.join(" ");
+  const voice = getVoiceTrainingConfig(env);
+
+  if (voice.mode === "off") {
+    return !joined.includes("--enable-lora");
+  }
+
+  if (voice.mode === "adapter") {
+    const adapterAbs = path.join(env.DATA_DIR, voice.adapterRelPath);
+    if (!dirHasAdapter(adapterAbs)) return !joined.includes("--enable-lora");
+    if (!joined.includes("--enable-lora")) return false;
+    const rel = voice.adapterRelPath.replace(/\\/g, "/");
+    return joined.includes(rel) || joined.includes("voice=/data/");
+  }
+
+  if (voice.mode === "merged") {
+    const mergedAbs = path.join(env.DATA_DIR, voice.mergedRelPath);
+    if (!dirHasMergedModel(mergedAbs)) return !joined.includes("/data/");
+    const rel = voice.mergedRelPath.replace(/\\/g, "/");
+    return joined.includes(`/data/${rel}`) || joined.includes(rel);
+  }
+
+  return true;
+}
+
 export async function composeStartLlm(env: Env): Promise<void> {
   assertMergedVoiceArtifacts(env);
   assertAdapterVoiceArtifacts(env);

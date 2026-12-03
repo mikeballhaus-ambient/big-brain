@@ -1,6 +1,6 @@
 import {
   CompetenceProgramSchema,
-  type CompetenceIntent,
+  inferCompetenceIntentFromScope,
   type CompetenceProgram,
 } from "@big-brain/shared";
 import type { Env } from "../env.js";
@@ -22,6 +22,10 @@ function clampProgram(
   allowedDatasetIds: string[],
   allowedMcpServerIds: string[],
   ecanSessionId: string | undefined,
+  scope: {
+    useRag: boolean;
+    toolsActive: boolean;
+  },
 ): CompetenceProgram {
   const allowedDs = new Set(allowedDatasetIds);
   const allowedMcp = new Set(allowedMcpServerIds);
@@ -34,7 +38,12 @@ function clampProgram(
 
   return {
     version: 1,
-    intent: draft.intent,
+    intent: inferCompetenceIntentFromScope({
+      useRag: scope.useRag,
+      datasetIdsInScope: allowedDatasetIds,
+      toolsActive: scope.toolsActive,
+      mcpServerIdsInScope: allowedMcpServerIds,
+    }),
     retrieve: {
       enabled: retrieveEnabled,
       datasetIds: retrieveEnabled ? datasetIds : [],
@@ -63,7 +72,6 @@ const P0_COMPILER_SYSTEM = `You plan how one chat turn should use retrieval and 
 Output a single JSON object only (no markdown) matching this shape:
 {
   "version": 1,
-  "intent": "answer" | "how_to" | "tool_task" | "clarify",
   "retrieve": { "enabled": boolean, "datasetIds": string[], "queries": string[], "k": number, "focusDatasetIds"?: string[] },
   "tools": { "enabled": boolean, "mcpServerIds": string[] },
   "memory": { "sessionId"?: string, "readKeys": string[], "writeKeys": string[] }
@@ -71,7 +79,8 @@ Output a single JSON object only (no markdown) matching this shape:
 Rules:
 - Use only datasetIds and mcpServerIds from the allowlists provided in the user message.
 - Prefer retrieve when the user asks about documents or facts; enable tools when the user needs live data or actions.
-- Do not invent UUIDs outside the allowlists.`;
+- Do not invent UUIDs outside the allowlists.
+- Do not output "intent"; the host sets intent from the tab's Knowledge and MCP scope.`;
 
 export async function compileCompetenceProgramP0(input: {
   env: Env;
@@ -110,10 +119,9 @@ export async function compileCompetenceProgramP0(input: {
       { temperature: 0.1, maxOutputTokens: 800 },
     );
     const parsed = extractJsonObject(raw) as Record<string, unknown>;
-    const intent = parsed.intent as CompetenceIntent;
     const partial = {
       version: 1 as const,
-      intent: intent ?? "answer",
+      intent: "answer" as const,
       retrieve: (parsed.retrieve as CompetenceProgram["retrieve"]) ?? {
         enabled: false,
         datasetIds: [],
@@ -137,6 +145,7 @@ export async function compileCompetenceProgramP0(input: {
       input.allowedDatasetIds,
       input.allowedMcpServerIds,
       input.ecanSessionId,
+      { useRag: input.useRag, toolsActive: input.toolsActive },
     );
     return CompetenceProgramSchema.parse(clamped);
   } catch (err) {

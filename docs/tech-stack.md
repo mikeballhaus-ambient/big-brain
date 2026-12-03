@@ -1,6 +1,6 @@
-# Tech stack (planned)
+# Tech stack (v1)
 
-> **Status:** Decisions for Phase 1 scaffold — no `package.json` yet.
+> **Status:** Locked for the shipped Big Brain / ECAN reference app.
 
 ## Web — `apps/web`
 
@@ -10,64 +10,43 @@
 | Build | Vite |
 | Language | TypeScript |
 | UI | PrimeVue 4.x |
-| Icons | Font Awesome 6 (SVG, `@fortawesome/vue-fontawesome`; register in `apps/web/src/icons/registry.ts`) |
+| Icons | Font Awesome 6 (SVG) |
 | Styling | Tailwind CSS 4.x + `tailwindcss-primeui` |
 | Router | Vue Router |
-| HTTP | `fetch` + **SSE** for chat tokens + **WebSocket** (`/api/v1/ws`) for runtime/jobs/train |
-| State | Pinia (when needed) |
-
-**PrimeVue + Tailwind:** Aura styled mode with official `tailwindcss-primeui` plugin; custom preset `apps/web/src/theme/preset.ts` maps **dark** surfaces to **slate** (light already slate); semantic utilities (`text-muted-color`, `bg-surface-*`, `border-surface`); `cssLayer` order `theme, base, primevue`; dark via `.bb-dark` + `@custom-variant dark` in `apps/web/src/assets/main.css`. Use PrimeVue components for surfaces (Card, Message, PanelMenu, etc.); Tailwind for layout spacing only.
+| HTTP | `fetch` + **SSE** for chat + **WebSocket** for runtime/jobs |
+| Monorepo | npm workspaces under repo root |
 
 ## API — `apps/api`
 
-| Layer | Choice (pick at scaffold) |
-|-------|---------------------------|
-| Runtime | Node 20+ |
-| Framework | **Fastify** (preferred) or Express |
+| Layer | Choice |
+|-------|--------|
+| Runtime | Node 22+ |
+| Framework | **Fastify** |
 | Language | TypeScript |
-| Validation | Zod |
-| Jobs | BullMQ + Redis (Phase 2) or in-process queue (dev MVP) |
-| DB | better-sqlite3 (dev) |
+| Validation | Zod (`packages/shared`, `@ecan-framework/core`) |
+| DB | better-sqlite3 (`DATA_DIR/db`) |
+| Jobs | In-process ingest queue (dev / v1) |
 
-## Shared — `packages/shared`
+## Shared — `packages/shared` + `@ecan-framework/core`
 
-- Zod schemas mirroring `data-model.md`
-- Provider client types
-- ParseProfile JSON schema
+- **Sibling `../ecan` (`@ecan-framework/core`, `@ecan-framework/node`)** — framework packages linked via `file:` until npm publish
+- **`packages/shared` (`@big-brain/shared`)** — product Zod schemas, MCP/voice defaults; re-exports `@ecan-framework/core`
 
-## Embedded runtime (Docker on WSL2)
+## Embedded runtime (Docker Compose)
 
 | Piece | Choice |
 |-------|--------|
-| Orchestration | **Docker Compose** from WSL2 (`runtime/compose/`) |
-| Chat LLM | **`llm-chat`** — vLLM OpenAI `/v1` (:8081) |
-| Embed LLM | **`llm-embed`** — vLLM embeddings (:8082) |
-| Chroma | **`chroma` service** + named volume |
-| API / Web | **`api` + `web` services** — Node builds |
-| Models | HF cache volume `bb-hf-cache` + `data/models/` (LoRA, artifacts) |
-| Config | `runtime/compose/.env` + Runtime settings UI |
-| Host | Windows browser → `localhost:4100`; GPU via NVIDIA Container Toolkit |
+| Orchestration | `runtime/compose/` (`--profile app`) |
+| Chat LLM | **`llm-chat`** — vLLM OpenAI `/v1` (`:8081`) |
+| Embed LLM | **`llm-embed`** — vLLM embeddings (`:8082`) |
+| Vectors | **`chroma`** + named volume `bb-chroma` |
+| HF weights | Named volume `bb-hf-cache` |
+| Packaged UI | `web` at **localhost:4100**; Vite dev **:5174** → API **:4101** |
 
-See [`inference-runtime.md`](inference-runtime.md), [`dev-environments.md`](dev-environments.md), [`docker-wsl-setup.md`](docker-wsl-setup.md).
-
-## Vector + embed
-
-- Chroma via **embedded** HTTP (supervisor-started)
-- Embeddings via **`llm-embed`** (or CPU MiniLM when `RAG_EMBED_LOCAL=1`)
-- `VectorStore` interface if Qdrant ever needed
+See [`inference-runtime.md`](inference-runtime.md), [`devcontainer.md`](devcontainer.md), [`docker-wsl-setup.md`](docker-wsl-setup.md).
 
 ## Dev tooling
 
-- ESLint + Prettier (align with THE-LAB if promoting later)
-- Vitest for packages; API integration tests with test Chroma
-
-## Open decisions
-
-| # | Question | Default if no answer |
-|---|----------|----------------------|
-| 1 | Monorepo tool | npm workspaces under `big-brain/` |
-| 2 | API framework | Fastify |
-| 3 | Redis for jobs in dev | In-process queue first |
-| 4 | LLM host | **Embedded llama-server** (not LM Studio) |
-| 5 | Chroma | **Supervisor-spawned** (not manual CLI) |
-| 6 | Deployment | **Docker Compose on WSL2** (locked) |
+- TypeScript project references via workspaces
+- Golden scripts: `npm run eval:rag`, `eval:ecan`, `eval:ncp`
+- SSRF / extract unit scripts under `scripts/`

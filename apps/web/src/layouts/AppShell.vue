@@ -249,7 +249,20 @@ watch(
         </Button>
       </header>
       <section class="flex-1 bg-surface-50 p-6 dark:bg-surface-950">
-        <RouterView />
+        <RouterView v-slot="{ Component, route }">
+          <KeepAlive>
+            <component
+              :is="Component"
+              v-if="route.meta.keepAlive"
+              key="chat-keepalive"
+            />
+          </KeepAlive>
+          <component
+            :is="Component"
+            v-if="!route.meta.keepAlive"
+            :key="route.path"
+          />
+        </RouterView>
       </section>
     </main>
   </div>

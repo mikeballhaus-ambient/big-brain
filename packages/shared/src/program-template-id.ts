@@ -1,1 +1,5 @@
-export { suggestProgramTemplateCompetenceId } from "./competence-id.js";
+export {
+  suggestDatasetCompetenceId,
+  suggestMcpCompetenceId,
+  suggestProgramTemplateCompetenceId,
+} from "./competence-id.js";

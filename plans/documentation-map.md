@@ -1,6 +1,6 @@
 # Documentation map
 
-**Purpose:** Full index for humans and agents. **Phase 0 handoff** — November 2026.
+**Purpose:** Full index for humans and agents. **v1 product + ECAN reference** — December 2026.
 
 ## Read this first (new agent session)
 
@@ -51,16 +51,18 @@
 | [../design/session-delegation.md](../design/session-delegation.md) | Session delegation — companion + ECAN bolt-on |
 | [../design/ecan-bolt-on.md](../design/ecan-bolt-on.md) | ECAN assurance over existing companion APIs |
 | [../design/sub-agent-policy.md](../design/sub-agent-policy.md) | Engineer sub-agent / delegation gate controls |
-| [../design/ecan-savings-ui.md](../design/ecan-savings-ui.md) | **Planned:** per-tab/turn savings + audit risk indicators (paired) |
+| [../design/ecan-savings-ui.md](../design/ecan-savings-ui.md) | Per-tab/turn savings + audit risk indicators (paired) |
+| [../design/chat-assurance-vs-errors.md](../design/chat-assurance-vs-errors.md) | Assurance-blocked vs operational error display taxonomy |
 | [../design/ecan/colleague-review.md](../design/ecan/colleague-review.md) | **ECAN** colleague feedback packet |
 | [../design/ecan/README.md](../design/ecan/README.md) | **ECAN** doc index (`design/ecan/`) |
 | [../design/ecan/ecan-framework-specification-v1.0.pdf](../design/ecan/ecan-framework-specification-v1.0.pdf) | **ECAN Framework Specification v1.0** |
-| [../design/ecan/whitepaper.md](../design/ecan/whitepaper.md) | ECAN whitepaper working draft v1.1 |
+| [../design/ecan/ecan-framework-specification-v1.1.md](../design/ecan/ecan-framework-specification-v1.1.md) | ECAN framework specification v1.1 (canonical) |
 | [../design/ecan/LICENSE.md](../design/ecan/LICENSE.md) | ECAN whitepaper license (CC BY 4.0) |
 | [../design/ecan/executive-summary.md](../design/ecan/executive-summary.md) | ECAN executive summary |
 | [../design/ecan/owm-storage-options.md](../design/ecan/owm-storage-options.md) | OWM storage catalog |
 | [../design/ecan/energy-quantification.md](../design/ecan/energy-quantification.md) | ECAN energy / NCP-E quantification |
-| [../design/mcp-servers.md](../design/mcp-servers.md) | **Next feature:** user MCP config + chat tool loop |
+| [../design/mcp-servers.md](../design/mcp-servers.md) | User MCP config + chat tool loop |
+| [../design/mcp-tool-arg-policy.md](../design/mcp-tool-arg-policy.md) | P4 MCP tool argument policy (paths, URLs, SQL tables) |
 | [mcp-implementation.md](mcp-implementation.md) | MCP phases M1–M4 |
 
 ---
@@ -126,6 +128,7 @@
 ## Implemented in repo (Phase 1)
 
 - `apps/api`, `apps/web`, `packages/shared`, root `package.json`, `runtime/compose`, `runtime/training/`
+- Sibling ECAN repo + packaging: [`ecan-package-segregation.md`](ecan-package-segregation.md) (`../ecan`)
 - OpenAPI: shapes in `design/api-contracts.md` (no standalone YAML yet)
 
 ---

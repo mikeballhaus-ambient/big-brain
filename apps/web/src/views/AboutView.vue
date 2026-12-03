@@ -13,7 +13,7 @@ import Button from "primevue/button";
 import Card from "primevue/card";
 import EcanDualGoalsCards from "@/components/EcanDualGoalsCards.vue";
 import { useAppCapabilities } from "@/composables/useAppCapabilities";
-import { ECAN_FRAMEWORK_ZENODO_URL } from "@/lib/ecan-zenodo";
+import { ECAN_FRAMEWORK_URL } from "@/lib/ecan-zenodo";
 
 const router = useRouter();
 const { capabilities, loadCapabilities } = useAppCapabilities();
@@ -42,60 +42,60 @@ function nav(to: { name: string }) {
         <div class="min-w-0 space-y-3">
           <h1 class="m-0 text-2xl font-semibold text-color md:text-3xl">About Big Brain</h1>
           <p class="m-0 text-base leading-relaxed text-muted-color">
-            A local companion: chat with an agent, attach knowledge datasets for retrieval, and
-            extend each turn with MCP tools you enable. Knowledge grows through Grow brain → Acquire
-            and Ingest; tools are wired under Configure → Tools &amp; MCP and toggled per chat tab.
+            Big Brain is a local companion app: chat with an agent you configure, grow its knowledge
+            through
+            <span class="text-color">Acquire → Ingest</span>
+            (you approve before indexing), and enable MCP tools per chat tab. Built for private use
+            with an OpenAI-compatible local chat model.
           </p>
           <p class="m-0 text-base leading-relaxed text-muted-color">
-            Optional
-            <span class="font-medium text-color">ECAN reference mode</span>
-            adds per-turn compile steps, policy checks, session checkpoints (with todos and ledger),
-            lab reports, and a cognition summary under assistant messages when enabled.
+            It is also the open
+            <span class="font-medium text-color">ECAN reference application</span>
+            — patterns for efficient, policy-aware agent turns live here so you can try them, measure
+            them, and compare against replaying full chat history.
           </p>
         </div>
       </div>
     </header>
 
-    <section aria-labelledby="about-ecan-heading" class="space-y-4">
+    <section
+      v-if="capabilities?.ecan.visible"
+      aria-labelledby="about-ecan-heading"
+      class="space-y-4"
+    >
       <h2 id="about-ecan-heading" class="m-0 text-lg font-semibold text-color">
-        ECAN (reference)
+        ECAN in this app
       </h2>
       <Card class="bb-card-titled shadow-none dark:border dark:border-surface-700">
         <template #title>
           <span class="flex items-center gap-2">
             <FaIcon :icon="faFlask" class="bb-menu-fa-icon text-primary" aria-hidden="true" />
-            Framework in this app
+            Reference stack
           </span>
         </template>
         <template #content>
           <p class="m-0 text-sm leading-relaxed text-muted-color">
-            Retrieval, tools, and durable session state sit alongside the chat model—not inside an
-            ever-growing prompt. You can inspect what was offloaded each turn in chat and in ECAN lab
-            (sessions, reports, turn trace, catalog).
+            With ECAN reference mode on, each turn can compile retrieval and tools, run policy
+            checks, execute, then commit session memory (checkpoints, todos, ledger) instead of
+            stuffing every prior message back into the prompt. Chat shows a short cognition summary;
+            ECAN lab holds reports, sessions, and turn trace.
           </p>
           <EcanDualGoalsCards class="mt-4" />
           <ul class="m-0 mt-4 list-disc space-y-1 pl-5 text-sm text-muted-color">
-            <li>Plane summary on assistant replies when reference mode is on.</li>
-            <li>
-              Lab benchmark arms compare full history vs session projection vs ECAN-on chat.
-            </li>
-            <li>
-              In-repo guides:
-              <code class="text-xs">docs/local-ecan-testing.md</code>,
-              <code class="text-xs">docs/ecan-mapping.md</code>.
-            </li>
+            <li>Savings chips compare ECAN prefills to a full-history baseline.</li>
+            <li>Large tool results can offload to the ledger with a compact pointer in-prompt.</li>
+            <li>Benchmark arms in chat (when enabled) compare projection strategies side by side.</li>
           </ul>
           <div class="mt-4 flex flex-wrap items-center gap-3">
             <a
-              :href="ECAN_FRAMEWORK_ZENODO_URL"
+              :href="ECAN_FRAMEWORK_URL"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex min-h-9 items-center justify-center rounded-border border border-surface-200 bg-surface-0 px-3 text-sm font-medium text-primary no-underline transition-colors hover:bg-surface-100 dark:border-surface-600 dark:bg-surface-900 dark:hover:bg-surface-800"
             >
-              ECAN v1.1 whitepaper (Zenodo)
+              ECAN framework
             </a>
             <Button
-              v-if="capabilities?.ecan.visible"
               label="ECAN lab"
               severity="secondary"
               size="small"
@@ -121,18 +121,15 @@ function nav(to: { name: string }) {
           </template>
           <template #content>
             <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-muted-color">
+              <li>Streaming replies from your local chat model.</li>
               <li>
-                Streaming chat against the embedded vLLM (Qwen3 Instruct) with optional RAG each
-                turn.
+                <span class="text-color">Knowledge</span> — which datasets to retrieve from, per tab.
               </li>
               <li>
-                <span class="text-color">Knowledge for this chat</span> — datasets and retrieval per
-                tab.
+                <span class="text-color">Tools</span> — which MCP servers may run; tool activity
+                appears before the final answer.
               </li>
-              <li>
-                <span class="text-color">Tools for this chat</span> — enabled MCP servers; tool
-                activity before the final answer.
-              </li>
+              <li>Session todos for the current tab when that MCP is enabled.</li>
             </ul>
             <Button
               label="Open Chat"
@@ -154,14 +151,12 @@ function nav(to: { name: string }) {
           </template>
           <template #content>
             <p class="m-0 mb-3 text-sm text-muted-color">
-              The API is the only MCP client. Recommended presets for new workspaces:
+              Tools run on the Big Brain server and are toggled per chat tab. Shipped presets include:
             </p>
             <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-muted-color">
-              <li><span class="text-color">Time</span>, filesystem (read-only data), SQLite app DB, fetch URL.</li>
-              <li>
-                <span class="text-color">Neural memory</span> — seeded enabled; toggle per chat tab;
-                session tools via the host API.
-              </li>
+              <li>Filesystem (read-only under your data folder)</li>
+              <li>SQLite (app metadata), URL fetch</li>
+              <li>Session todos, session delegation, neural memory (session ledger / checkpoints)</li>
             </ul>
             <Button
               label="Tools & MCP"
@@ -177,20 +172,55 @@ function nav(to: { name: string }) {
         <Card class="bb-card-titled shadow-none dark:border dark:border-surface-700">
           <template #title>
             <span class="flex items-center gap-2">
+              <FaIcon
+                :icon="faWandMagicSparkles"
+                class="bb-menu-fa-icon text-primary"
+                aria-hidden="true"
+              />
+              Grow brain
+            </span>
+          </template>
+          <template #content>
+            <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-muted-color">
+              <li>
+                Acquire files, URLs, feeds, git archives, API snapshots, or SQLite table extracts.
+              </li>
+              <li>Preview and approve parse/chunk settings before anything is embedded.</li>
+              <li>Attach datasets to the companion so chat can retrieve them.</li>
+            </ul>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <Button
+                label="Acquire"
+                severity="secondary"
+                size="small"
+                outlined
+                @click="nav({ name: 'grow-acquire' })"
+              />
+              <Button
+                label="Ingest"
+                severity="secondary"
+                size="small"
+                outlined
+                @click="nav({ name: 'grow-ingest' })"
+              />
+            </div>
+          </template>
+        </Card>
+
+        <Card class="bb-card-titled shadow-none dark:border dark:border-surface-700">
+          <template #title>
+            <span class="flex items-center gap-2">
               <FaIcon :icon="faServer" class="bb-menu-fa-icon text-primary" aria-hidden="true" />
               Runtime
             </span>
           </template>
           <template #content>
             <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-muted-color">
+              <li>Local stack: chat model, embeddings, and vector index.</li>
+              <li>Check health, start/stop the chat model, and verify manifests.</li>
               <li>
-                Docker Compose — Chroma, vLLM (chat + tools), optional packaged web at
+                Packaged UI is commonly at
                 <code class="text-xs">localhost:4100</code>.
-              </li>
-              <li>
-                Dev container: Vite <code class="text-xs">:5174</code>, API
-                <code class="text-xs">:4101</code>; SQLite and files under
-                <code class="text-xs">data/</code>.
               </li>
             </ul>
             <Button
@@ -203,61 +233,28 @@ function nav(to: { name: string }) {
             />
           </template>
         </Card>
-
-        <Card class="bb-card-titled shadow-none dark:border dark:border-surface-700">
-          <template #title>
-            <span class="flex items-center gap-2">
-              <FaIcon
-                :icon="faWandMagicSparkles"
-                class="bb-menu-fa-icon text-primary"
-                aria-hidden="true"
-              />
-              Grow brain &amp; stack
-            </span>
-          </template>
-          <template #content>
-            <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-muted-color">
-              <li>
-                Acquire: files, URLs, feeds, git snapshots — then user-approved ingest into Chroma.
-              </li>
-              <li>Vue 3 + PrimeVue + Tailwind; Node API (Fastify); OpenAI-compatible local LLM.</li>
-            </ul>
-            <div class="mt-4 flex flex-wrap gap-2">
-              <Button
-                label="Acquire"
-                severity="secondary"
-                size="small"
-                outlined
-                @click="nav({ name: 'grow-acquire' })"
-              />
-            </div>
-          </template>
-        </Card>
       </div>
     </section>
 
     <section aria-labelledby="about-docs-heading" class="space-y-4">
-      <h2 id="about-docs-heading" class="m-0 text-lg font-semibold text-color">Repo docs</h2>
+      <h2 id="about-docs-heading" class="m-0 text-lg font-semibold text-color">Learn more</h2>
       <Card class="bb-card-titled shadow-none dark:border dark:border-surface-700">
         <template #content>
-          <ul class="m-0 grid list-disc gap-x-8 gap-y-1 pl-5 text-sm text-muted-color sm:grid-cols-2">
-            <li><code class="text-xs">docs/vision.md</code> — product</li>
-            <li><code class="text-xs">docs/chat-and-rag.md</code> — RAG + MCP</li>
-            <li><code class="text-xs">design/mcp-servers.md</code> — MCP design</li>
-            <li><code class="text-xs">docs/devcontainer.md</code> — dev setup</li>
-            <li><code class="text-xs">docs/architecture.md</code> — Compose</li>
-            <li><code class="text-xs">docs/roadmap.md</code> — roadmap</li>
-            <li><code class="text-xs">docs/ecan-mapping.md</code> — ECAN in-app</li>
+          <ul class="m-0 list-disc space-y-2 pl-5 text-sm text-muted-color">
             <li>
-              <code class="text-xs">design/ecan/whitepaper.md</code> — draft; PDF on
               <a
-                :href="ECAN_FRAMEWORK_ZENODO_URL"
+                :href="ECAN_FRAMEWORK_URL"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-primary no-underline hover:underline"
-                >Zenodo</a
-              >.
+                >ECAN framework specification</a
+              >
+              (persistent DOI for the current series).
             </li>
+            <li v-if="capabilities?.ecan.visible">
+              In-app ECAN lab: Configuration, Reports, Sessions, Turn trace, Catalog.
+            </li>
+            <li>Configure → Agent, Personality, and Runtime for companion setup and model health.</li>
           </ul>
         </template>
       </Card>

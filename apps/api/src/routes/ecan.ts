@@ -13,7 +13,11 @@ import {
   suggestProgramTemplateCompetenceId,
 } from "@big-brain/shared";
 import { listOwmCheckpoints } from "../ecan/owm-read.js";
-import { listOwmLedgerEvents, appendOwmLedgerEvent } from "../ecan/owm-ledger-store.js";
+import {
+  listOwmLedgerEvents,
+  appendOwmLedgerEvent,
+  getOwmLedgerEventById,
+} from "../ecan/owm-ledger-store.js";
 import { buildOwmTurnTrace } from "../ecan/owm-turn-trace.js";
 import { ecanAssuranceProfile } from "../ecan/p4-audit.js";
 import { isEcanReferenceEnabled } from "../ecan/p4-audit.js";
@@ -81,7 +85,7 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
 
   app.get("/api/v1/ecan/lab", async (_request, reply) => {
     if (!isEcanLabApiEnabled(env)) {
-      return reply.status(404).send({ error: "ECAN lab API is disabled (BB_ECAN_LAB=0)" });
+      return reply.status(404).send({ error: "ECAN lab is disabled" });
     }
     return {
       stored: readEcanLabSettings(env),
@@ -91,7 +95,7 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
 
   app.delete("/api/v1/ecan/lab", async (_request, reply) => {
     if (!isEcanLabApiEnabled(env)) {
-      return reply.status(404).send({ error: "ECAN lab API is disabled (BB_ECAN_LAB=0)" });
+      return reply.status(404).send({ error: "ECAN lab is disabled" });
     }
     clearEcanLabSettings(env);
     return {
@@ -102,7 +106,7 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
 
   app.patch("/api/v1/ecan/lab", async (request, reply) => {
     if (!isEcanLabApiEnabled(env)) {
-      return reply.status(404).send({ error: "ECAN lab API is disabled (BB_ECAN_LAB=0)" });
+      return reply.status(404).send({ error: "ECAN lab is disabled" });
     }
     const parsed = EcanLabSettingsSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -128,6 +132,8 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
       compactCompiler: effective.compactCompiler,
       ncpBenchmarkMode: effective.ncpBenchmarkMode,
       assuranceProfile: effective.assuranceProfile,
+      chatPromptDebug: effective.chatPromptDebug,
+      toolResultOffload: effective.toolResultOffload,
       labEnabled: effective.labEnabled,
     };
   });
@@ -206,6 +212,31 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
     const rollups = listOwmRollups(params.data.sessionId, limit);
     return { sessionId: params.data.sessionId, rollups };
   });
+
+  app.get(
+    "/api/v1/ecan/sessions/:sessionId/ledger/:eventId",
+    async (request, reply) => {
+      if (!isEcanReferenceEnabled(env)) {
+        return reply.status(404).send({ error: "ECAN reference mode is disabled" });
+      }
+      const params = SessionParamsSchema.safeParse(request.params);
+      const eventId = (request.params as { eventId?: string }).eventId;
+      if (!params.success || !eventId) {
+        return reply.status(400).send({ error: "Invalid session or event id" });
+      }
+      const event = getOwmLedgerEventById(params.data.sessionId, eventId);
+      if (!event) {
+        return reply.status(404).send({ error: "Ledger event not found" });
+      }
+      let payload: unknown = {};
+      try {
+        payload = JSON.parse(event.payloadJson);
+      } catch {
+        payload = { raw: event.payloadJson };
+      }
+      return { sessionId: params.data.sessionId, event, payload };
+    },
+  );
 
   app.get("/api/v1/ecan/sessions/:sessionId/ledger", async (request, reply) => {
     if (!isEcanReferenceEnabled(env)) {
@@ -301,11 +332,14 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
     const judgeReviews = parsed.data.sessionId
       ? listLlmJudgeReviews(parsed.data.sessionId, Math.min(limit, 100))
       : [];
+    const summary = summarizeNcpE(rows);
     return {
       framework: "ECAN",
       specVersion: "1.1",
       sessionId: parsed.data.sessionId,
-      summary: summarizeNcpE(rows),
+      summary,
+      epsilonNote:
+        "Gross ε needs a paired baseline arm (a/c). Per-turn variable-slice ε lives on planeManifest.ncpESlices from chat done events; see docs/samples/ncp-reference-run.json.",
       llmJudge: {
         ...judgeSummary,
         recent: judgeReviews.slice(0, 10),

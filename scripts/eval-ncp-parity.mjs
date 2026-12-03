@@ -15,12 +15,21 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import {
+  buildToolResultPointerPayload,
+  formatToolResultPointerMessage,
+} from "../packages/shared/src/index.ts";
 import { loadEnv } from "../apps/api/src/env.ts";
-import { initDb } from "../apps/api/src/db/init.ts";
+import { getDb, initDb } from "../apps/api/src/db/init.ts";
+import { configureEcanSqlite } from "@ecan-framework/node";
 import { resolveNcpBench } from "../apps/api/src/ecan/ncp-bench.ts";
 import { projectMessagesForNcp } from "../apps/api/src/ecan/ncp-prompt-projection.ts";
 import { commitOwmCheckpoint } from "../apps/api/src/ecan/owm-store.ts";
 import { listOwmCheckpoints } from "../apps/api/src/ecan/owm-read.ts";
+import {
+  buildNcpESlices,
+  estimatePromptTokens,
+} from "../apps/api/src/ecan/plane-manifest.ts";
 import { dockerDevHost } from "./docker-dev-host.mjs";
 import { chatStreamDone } from "./lib/chat-sse-done.mjs";
 
@@ -39,6 +48,7 @@ process.env.BB_NCP_BENCHMARK_MODE ??= "1";
 
 const env = loadEnv();
 initDb(env.DATA_DIR);
+configureEcanSqlite(getDb);
 
 const apiBase =
   process.env.NCP_API_BASE ?? process.env.API_BASE ?? `http://127.0.0.1:${env.PORT}`;
@@ -115,6 +125,81 @@ function fail(id, detail) {
     fail(
       "owm-projection-token-win",
       `messages ${owm.length} chars ${owmChars} vs full ${full.length}/${fullChars}`,
+    );
+  }
+
+  const owmTok = estimatePromptTokens(owmChars);
+  const fullTok = estimatePromptTokens(fullChars);
+  const historySlices = buildNcpESlices({
+    actualPromptTokens: owmTok,
+    baselinePromptTokens: fullTok,
+    sharedFloorPromptTokens: 0,
+  });
+  if (
+    historySlices.variableSliceEpsilon != null &&
+    historySlices.variableSliceEpsilon >= 0.35
+  ) {
+    pass(
+      "owm-projection-variable-slice",
+      `ε_variable≈${historySlices.variableSliceEpsilon.toFixed(2)} (no shared floor)`,
+    );
+  } else {
+    fail(
+      "owm-projection-variable-slice",
+      `ε_variable=${historySlices.variableSliceEpsilon} (need ≥0.35 on fat history)`,
+    );
+  }
+}
+
+// --- Unit: hybrid tool-result offload beats inlined tool bodies ---
+{
+  const fatBody = JSON.stringify({
+    todos: Array.from({ length: 40 }, (_, i) => ({
+      id: `todo-${i}`,
+      title: `Item ${i} ${"detail ".repeat(30)}`,
+      status: "pending",
+    })),
+  });
+  const pointer = formatToolResultPointerMessage(
+    buildToolResultPointerPayload({
+      ledgerEventId: "55555555-5555-4555-8555-555555555555",
+      toolName: "todo_list",
+      ok: true,
+      byteLen: fatBody.length,
+      actionHint: "Listed open session todos",
+      offloadClass: "stateful",
+      digest: {
+        todos: Array.from({ length: 40 }, (_, i) => ({
+          id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+          title: `Item ${i}`,
+          status: "pending",
+        })),
+      },
+    }),
+  );
+  const inlineTok = estimatePromptTokens(fatBody.length);
+  const pointerTok = estimatePromptTokens(pointer.length);
+  const deltaTokens = inlineTok - pointerTok;
+  const toolSlices = buildNcpESlices({
+    actualPromptTokens: pointerTok + 8_000,
+    baselinePromptTokens: inlineTok + 8_000,
+    sharedFloorPromptTokens: 8_000,
+  });
+  // Pointer+digest must still beat fat bodies (digest carries ids/titles only).
+  if (
+    deltaTokens >= 500 &&
+    pointer.length < fatBody.length * 0.4 &&
+    toolSlices.variableSliceEpsilon != null &&
+    toolSlices.variableSliceEpsilon >= 0.5
+  ) {
+    pass(
+      "tool-loop-offload-token-delta",
+      `deltaTokens=${deltaTokens} pointerChars=${pointer.length} ε_var≈${toolSlices.variableSliceEpsilon.toFixed(2)}`,
+    );
+  } else {
+    fail(
+      "tool-loop-offload-token-delta",
+      `delta=${deltaTokens} pointer=${pointer.length} fat=${fatBody.length} ε=${toolSlices.variableSliceEpsilon}`,
     );
   }
 }

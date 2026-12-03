@@ -4,7 +4,7 @@
 
 ## What MCP does here
 
-Big Brain connects to **user-configured MCP servers** (stdio or HTTP) from the API — not from the browser. Chat can run an **agent tool loop**: the LLM may call tools (Time, read-only filesystem under `data/`, app SQLite, fetch URL, etc.) alongside **RAG**.
+Big Brain connects to **user-configured MCP servers** (stdio or HTTP) from the API — not from the browser. Chat can run an **agent tool loop**: the LLM may call tools (read-only filesystem under `data/`, app SQLite, fetch URL, session todos, etc.) alongside **RAG**.
 
 | Layer | Role |
 |-------|------|
@@ -14,7 +14,6 @@ Big Brain connects to **user-configured MCP servers** (stdio or HTTP) from the A
 
 ## Shipped presets (typical dev workspace)
 
-- **Time** — `uvx mcp-server-time`
 - **Filesystem (data, read-only)** — `npx` filesystem server on `DATA_DIR`
 - **SQLite (app database)** — read-only queries on `data/db/big-brain.sqlite`
 - **Fetch (web URL)** — one-off HTTPS fetch (not RAG ingest)

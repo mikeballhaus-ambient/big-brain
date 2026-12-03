@@ -684,9 +684,7 @@ onMounted(async () => {
           :closable="false"
         >
           {{ duplicateSourceHidden }} duplicate upload(s) with the same filename are hidden in
-          this list. Run
-          <code class="text-xs">npm run dedupe:sources</code>
-          to delete the extra copies (keeps the indexed one).
+          this list. Open Dataset detail to review sources; remove extras you no longer need.
         </Message>
 
       <Card v-if="readySources.length === 0" class="border border-dashed border-surface shadow-none">
@@ -1047,8 +1045,8 @@ onMounted(async () => {
           <template #title>Ready to ingest</template>
           <template #content>
             <p class="m-0 text-sm text-muted-color">
-              All {{ pendingSources.length }} sources are approved. Ingest embeds chunks (vLLM
-              <code>/embeddings</code> when available, else local MiniLM) and writes to Chroma.
+              All {{ pendingSources.length }} sources are approved. Ingest embeds approved chunks
+              and indexes them for chat retrieval.
             </p>
             <Button
               :label="`Ingest all ${pendingSources.length} sources`"

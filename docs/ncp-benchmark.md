@@ -21,7 +21,7 @@ Production traffic omits `ncpBenchArm`; behavior matches **`ecan`** when `BB_ECA
 
 Implemented in [`ncp-prompt-projection.ts`](../apps/api/src/ecan/ncp-prompt-projection.ts):
 
-- **`owm`**: System prompt + one user block = serialized checkpoints + current user message (replaces long transcript).
+- **`owm`**: System prompt + one user block = serialized checkpoints + current user message (replaces long transcript). Per checkpoint, memory body is `min(tightened episodic, assistant public text)`; turn 1 with no checkpoints sends only the current user (no empty-history wrapper).
 - **`full_history`**: All client `messages` passed through (cumulative prefill baseline).
 
 `planeManifest` records `promptProjection`, `promptMessageCount`, and `ncpBenchArm` on the `done` event.
@@ -44,14 +44,26 @@ With **`BB_COMPACT_COMPILER=1` on the API** (and `BB_NCP_BENCHMARK_MODE=1`), `ev
 
 Per turn, `planeManifest.ncpE`:
 
-- `estimatedPromptTokens` — char/4 heuristic on messages sent to the LLM
+- `estimatedPromptTokens` — char/4 heuristic, **summed over every LLM prefill in the turn** (tool loops included); tool bodies may be OWM ledger pointers when `BB_ECAN_TOOL_RESULT_OFFLOAD=hybrid`
 - `forwardPasses` — 1 + (P0 compile if any) + tool rounds
 - `energyProxy` — `promptTokens × forwardPasses + outputTokens × forwardPasses`
+
+Optional `planeManifest.ncpESlices` (when counterfactual + shared floor are known):
+
+| Field | Meaning |
+|-------|---------|
+| `sharedFloorPromptTokens` | System + tool-schema estimate common to companion prefill |
+| `variableSliceActualTokens` / `variableSliceBaselineTokens` | `max(0, T − floor)` for ECAN vs full-history counterfactual |
+| `grossEpsilon` | `1 − T_ECAN / T_baseline` (end-to-end product prefill) |
+| `variableSliceEpsilon` | Same on the variable slice only (history/OWM + tool bodies) |
+
+**Default efficiency path:** orchestrator compile (no P0 LLM). Arm **B** forces this; do not turn on `BB_COMPACT_COMPILER` when measuring ε unless that option is the subject of the run.
 
 **ε (proxy)** on a paired task where both arms pass:
 
 ```text
-ε = 1 − (mean(energyProxy_ecan) / mean(energyProxy_baseline))
+ε_gross = 1 − (mean(T_in_ecan) / mean(T_in_baseline))
+ε_variable = 1 − (mean(variable_ecan) / mean(variable_baseline))
 ```
 
 Report **ε together with quality parity** (spec §7.2). Example line from `eval:ncp`:
@@ -60,7 +72,7 @@ Report **ε together with quality parity** (spec §7.2). Example line from `eval
 ε_proxy ≈ 0.12 @ multiturn (ecan vs arm c), both arms OK
 ```
 
-Wall/GPU energy is not required for the reference battery; adopters may add `E` from hardware telemetry later.
+Wall/GPU energy is not required for the reference battery; adopters may add `E` from hardware telemetry later. Expectancy by workload: [`ecan-mapping.md`](ecan-mapping.md).
 
 ## How to run
 

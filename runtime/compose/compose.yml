@@ -37,10 +37,14 @@ services:
       - --enable-auto-tool-choice
       - --tool-call-parser
       - ${BB_VLLM_TOOL_CALL_PARSER:-hermes}
+      # INFO: request id + sampling params; DEBUG (+ env below): full POST JSON body
+      - --enable-log-requests
     environment:
       HF_HOME: /hf-cache
       HUGGING_FACE_HUB_CACHE: /hf-cache
       TMPDIR: /hf-cache/tmp
+      VLLM_LOGGING_LEVEL: ${BB_VLLM_LOGGING_LEVEL:-INFO}
+      VLLM_REQUEST_BODY_LOG_LEVEL: ${BB_VLLM_REQUEST_BODY_LOG_LEVEL:-DEBUG}
     volumes:
       - bb-hf-cache:/hf-cache
     deploy:
@@ -120,6 +124,8 @@ services:
       BB_ECAN_LLM_JUDGE_MIN_RISK: ${BB_ECAN_LLM_JUDGE_MIN_RISK:-medium}
       BB_ECAN_LLM_JUDGE_DELEGATION_GATE: ${BB_ECAN_LLM_JUDGE_DELEGATION_GATE:-1}
       BB_ECAN_LLM_JUDGE_SESSION_GATE: ${BB_ECAN_LLM_JUDGE_SESSION_GATE:-1}
+      BB_ECAN_CHAT_PROMPT_DEBUG: ${BB_ECAN_CHAT_PROMPT_DEBUG:-0}
+      BB_ECAN_TOOL_RESULT_OFFLOAD: ${BB_ECAN_TOOL_RESULT_OFFLOAD:-hybrid}
     volumes:
       - ${HOST_DATA_DIR:-../../data}:/data
     depends_on:

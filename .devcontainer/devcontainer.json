@@ -5,6 +5,9 @@
     "context": ".."
   },
   "workspaceFolder": "/workspaces/big-brain",
+  "mounts": [
+    "source=${localWorkspaceFolder}/../ecan,target=/workspaces/ecan,type=bind,consistency=cached"
+  ],
   "features": {
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
       "moby": false

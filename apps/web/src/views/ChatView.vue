@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+defineOptions({ name: "ChatView" });
+
+import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
 import type {
@@ -10,6 +12,7 @@ import type {
   NcpBenchArm,
   PlaneManifest,
 } from "@big-brain/shared";
+import { splitAssistantEpisodicSnapshot } from "@big-brain/shared";
 import ChatMessageBody from "@/components/ChatMessageBody.vue";
 import Button from "primevue/button";
 import Message from "primevue/message";
@@ -24,6 +27,12 @@ import { fetchMcpServers } from "@/api/mcp-servers";
 import ChatSessionTabs from "@/components/ChatSessionTabs.vue";
 import ChatEcanBenchPanel from "@/components/ChatEcanBenchPanel.vue";
 import ChatSessionTodos from "@/components/ChatSessionTodos.vue";
+import ChatStreamFailureBanner from "@/components/ChatStreamFailureBanner.vue";
+import {
+  classifyStreamFailure,
+  shouldShowSupervisorSendBanner,
+  type ChatStreamFailureDisplay,
+} from "@/lib/chat-stream-failure";
 import ChatDelegationBanner from "@/components/ChatDelegationBanner.vue";
 import ChatDelegationJudgeHoldBanner from "@/components/ChatDelegationJudgeHoldBanner.vue";
 import ChatSessionJudgeHoldBanner from "@/components/ChatSessionJudgeHoldBanner.vue";
@@ -42,6 +51,10 @@ import {
   startActiveChatStream,
 } from "@/composables/chat-stream-activity";
 import {
+  trackChatInflight,
+  waitForChatInflight,
+} from "@/composables/chat-inflight";
+import {
   createSession,
   createDelegatedChatSession,
   deleteSession,
@@ -50,11 +63,23 @@ import {
   resolveDefaultSessionId,
   enqueueSessionRagSettings,
   flushSessionRagSettings,
+  flushSessionWrites,
   recordSessionPreTurnAuditFailure,
   saveSessionMessages,
   useChatSessionStore,
 } from "@/composables/useChatSessionStore";
-import { turnSavingsOptionsForMessage } from "@/lib/ecan-session-indicators";
+import {
+  manifestsThroughMessage,
+  turnSavingsOptionsForMessage,
+} from "@/lib/ecan-session-indicators";
+import {
+  buildPersistableMessages,
+  pruneHollowAssistantShells,
+} from "@/lib/chat-message-persist";
+import {
+  enrichManifestWithEpisodicSplit,
+  episodicFieldsFromSplit,
+} from "@/lib/chat-episodic-display";
 import { useServerProcessingActive } from "@/composables/useServerProcessingActive";
 import { useRuntimeStore } from "@/stores/runtime";
 
@@ -69,6 +94,12 @@ type UiMessage = ChatMessage & {
   /** Live tool rows while the agent loop is running. */
   liveToolActivity?: ChatToolActivityItem[];
   planeManifest?: PlaneManifest;
+  episodicSnapshotText?: string;
+  episodicInBand?: boolean;
+  /** Reloaded stub when a stream never completed (e.g. page refresh during MCP). */
+  replyInterrupted?: boolean;
+  /** Empty assistant row after reload — scope/message Dexie races or incomplete pagehide flush. */
+  replyStorageIncomplete?: boolean;
 };
 
 const router = useRouter();
@@ -81,10 +112,58 @@ const activeSessionId = computed(
   () => route.params.sessionId as string | undefined,
 );
 
+/** Tab strip reads Dexie `sessions`; overlay live messages for the active tab so ECAN micro-labels update without waiting on persist. */
+const sessionsForTabStrip = computed(() => {
+  const id = activeSessionId.value;
+  if (!id) return sessions.value;
+  return sessions.value.map((s) => {
+    if (s.id !== id) return s;
+    const live: import("@/db/chat-db").StoredChatMessage[] = messages.value
+      .filter((m) => !(m.streaming && !m.content))
+      .map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        createdAt: m.createdAt ?? Date.now(),
+        planeManifest: m.planeManifest,
+        toolActivity: m.toolActivity ?? m.liveToolActivity,
+        pendingReply:
+          m.role === "assistant" &&
+          Boolean(m.streaming && !m.planeManifest),
+      }));
+    if (live.length === 0) return s;
+    return { ...s, messages: live };
+  });
+});
+
+const activeSessionForEcan = computed(() => {
+  const id = activeSessionId.value;
+  if (!id) return undefined;
+  return sessionsForTabStrip.value.find((s) => s.id === id);
+});
+
 const draft = ref("");
 const messages = ref<UiMessage[]>([]);
-const error = ref<string | null>(null);
+const streamFailure = ref<ChatStreamFailureDisplay | null>(null);
 const sending = ref(false);
+
+function applyStreamFailure(
+  message: string,
+  errorClass?: import("@big-brain/shared").ChatStreamErrorClass,
+  riskCode?: import("@big-brain/shared").ChatStreamRiskCode,
+) {
+  const display = classifyStreamFailure(message, errorClass, riskCode);
+  if (
+    shouldShowSupervisorSendBanner(
+      display,
+      ecanEffective.value?.ecanReference === true,
+    )
+  ) {
+    streamFailure.value = display;
+  }
+}
+
+const showStreamFailureBanner = computed(() => streamFailure.value != null);
 const threadRef = ref<HTMLElement | null>(null);
 const chatPanelRef = ref<HTMLElement | null>(null);
 const streamAbort = ref<AbortController | null>(null);
@@ -96,6 +175,14 @@ const canSend = computed(
     !serverProcessingActive.value &&
     !!activeSessionId.value,
 );
+
+/** Prior-turn abort cleanup used to clear `streaming` — show ellipsis while send is in flight. */
+const showOrphanTypingPlaceholder = computed(() => {
+  if (!sending.value) return false;
+  return !messages.value.some(
+    (m) => m.role === "assistant" && m.streaming && !m.content.trim(),
+  );
+});
 
 const attachedDatasets = ref<AttachedDatasetSummary[]>([]);
 const knowledgeLoading = ref(false);
@@ -129,6 +216,7 @@ function resolveEnabledDatasetIds(
 
 function resolveEnabledMcpServerIds(
   availableIds: string[],
+  companionDefaultIds: string[],
   stored: string[] | undefined,
   newTab: boolean,
 ): string[] {
@@ -136,7 +224,7 @@ function resolveEnabledMcpServerIds(
   const pick = (ids: string[]) => ids.filter((id) => allowed.has(id));
   const unset =
     stored === undefined || (newTab && stored.length === 0);
-  if (unset) return pick(availableIds);
+  if (unset) return pick(companionDefaultIds);
   return pick(stored);
 }
 
@@ -161,12 +249,17 @@ async function loadChatScopesForSession(sessionId: string) {
     mcpServers.value = allMcp.filter((s) => s.enabled);
     const mcpAvailableIds = mcpServers.value.map((s) => s.id);
     const newTab = (session?.messages.length ?? 0) === 0;
+    const companionDefaultMcpIds =
+      summary.companion.defaultMcpServerIds ?? [];
     enabledMcpServerIds.value = resolveEnabledMcpServerIds(
       mcpAvailableIds,
+      companionDefaultMcpIds,
       session?.enabledMcpServerIds,
       newTab,
     );
-    mcpToolsEnabled.value = session?.mcpToolsEnabled !== false;
+    mcpToolsEnabled.value =
+      session?.mcpToolsEnabled ??
+      enabledMcpServerIds.value.length > 0;
     activeSessionRecord.value = session;
     if (session?.ncpBenchArm) {
       ncpBenchArm.value = session.ncpBenchArm;
@@ -247,18 +340,44 @@ async function loadMessages(sessionId: string) {
     });
     return;
   }
-  messages.value = session.messages.map((m) => ({
-    id: m.id,
-    role: m.role,
-    content: m.content,
-    createdAt: m.createdAt,
-    planeManifest: m.planeManifest,
-    streaming: false,
-  }));
+  const pruned = pruneHollowAssistantShells(session.messages);
+  if (pruned.length !== session.messages.length && activeSessionId.value === sessionId) {
+    void saveSessionMessages(sessionId, pruned);
+  }
+  messages.value = pruned.map((m) => {
+    const interrupted =
+      m.role === "assistant" &&
+      m.pendingReply === true &&
+      !m.content.trim() &&
+      !m.planeManifest &&
+      !(m.toolActivity?.length);
+    const storageIncomplete =
+      m.role === "assistant" &&
+      !interrupted &&
+      !m.content.trim() &&
+      !m.planeManifest &&
+      !(m.toolActivity?.length);
+    return {
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      createdAt: m.createdAt,
+      planeManifest: m.planeManifest,
+      episodicSnapshotText:
+        m.episodicSnapshotText ??
+        m.planeManifest?.owmCommit?.episodicSnapshotText,
+      episodicInBand:
+        m.episodicInBand ?? m.planeManifest?.owmCommit?.episodicInBand,
+      toolActivity: m.toolActivity,
+      streaming: false,
+      replyInterrupted: interrupted,
+      replyStorageIncomplete: storageIncomplete,
+    };
+  });
   mergeActiveStreamIntoUi(sessionId);
   const active = getActiveChatStream(sessionId);
   sending.value = !!active;
-  error.value = null;
+  streamFailure.value = null;
   draft.value = "";
   scrollThreadToBottom();
   queueDelegatedChildReply(session);
@@ -278,16 +397,12 @@ function queueDelegatedChildReply(session: ChatSessionRecord) {
 async function persistMessages() {
   const sessionId = activeSessionId.value;
   if (!sessionId) return;
-  const stored = messages.value
-    .filter((m) => !(m.streaming && !m.content))
-    .map((m) => ({
-      id: m.id,
-      role: m.role,
-      content: m.content,
-      createdAt: m.createdAt ?? Date.now(),
-      planeManifest: m.planeManifest,
-    }));
-  await saveSessionMessages(sessionId, stored);
+  const stored = buildPersistableMessages(messages.value);
+  try {
+    await saveSessionMessages(sessionId, stored);
+  } catch (err) {
+    console.error("[chat] IndexedDB persist failed", err);
+  }
 }
 
 function clearPersistDebounce() {
@@ -354,12 +469,17 @@ async function onAddSession() {
       fetchCompanionSummary(),
       fetchMcpServers(),
     ]);
-    const mcpAvailableIds = allMcp.filter((s) => s.enabled).map((s) => s.id);
+    const mcpAvailableIds = new Set(
+      allMcp.filter((s) => s.enabled).map((s) => s.id),
+    );
+    const defaultMcpIds = (summary.companion.defaultMcpServerIds ?? []).filter(
+      (id) => mcpAvailableIds.has(id),
+    );
     await enqueueSessionRagSettings(session.id, {
       enabledDatasetIds: summary.datasets.map((d) => d.id),
       ragEnabled: true,
-      enabledMcpServerIds: mcpAvailableIds,
-      mcpToolsEnabled: true,
+      enabledMcpServerIds: defaultMcpIds,
+      mcpToolsEnabled: defaultMcpIds.length > 0,
       ncpBenchArm: ncpBenchArm.value,
     });
     await flushSessionRagSettings();
@@ -380,12 +500,13 @@ async function send(
   messageText?: string,
   options?: { skipUserBubble?: boolean },
 ) {
-  const text = (messageText ?? draft.value).trim();
+  const fromComposer = typeof messageText !== "string";
+  const text = (fromComposer ? draft.value : messageText).trim();
   if (!text || sending.value || !activeSessionId.value) return;
 
-  error.value = null;
+  streamFailure.value = null;
   sending.value = true;
-  if (!messageText) draft.value = "";
+  if (fromComposer) draft.value = "";
 
   const now = Date.now();
   const hasMatchingUser =
@@ -398,12 +519,16 @@ async function send(
       content: text,
       createdAt: now,
     });
-    await persistMessages();
+    void persistMessages();
   }
 
   const assistantId = crypto.randomUUID();
   const sessionId = activeSessionId.value;
-  if (sessionId) startActiveChatStream(sessionId, assistantId);
+
+  const runSend = async () => {
+  const streamGeneration = sessionId
+    ? startActiveChatStream(sessionId, assistantId)
+    : 0;
   messages.value.push({
     id: assistantId,
     role: "assistant",
@@ -411,6 +536,7 @@ async function send(
     createdAt: now,
     streaming: true,
   });
+  schedulePersistMessages();
   scrollThreadToBottom();
 
   const apiMessages: ChatMessage[] = messages.value
@@ -419,7 +545,6 @@ async function send(
 
   if (sessionId) {
     persistChatScopesForSession(sessionId);
-    await flushSessionRagSettings();
   }
   const datasetIdsForTurn = [...enabledDatasetIds.value];
   const useRagForTurn = ragEnabled.value && datasetIdsForTurn.length > 0;
@@ -439,6 +564,7 @@ async function send(
 
   let ragDatasetNamesForTurn: string[] = [];
   const liveToolActivity: ChatToolActivityItem[] = [];
+  let gotStreamTerminal = false;
 
   try {
     const streamResult = await streamChat(
@@ -469,6 +595,7 @@ async function send(
                   : "Calling…",
             });
             row.liveToolActivity = [...liveToolActivity];
+            schedulePersistMessages();
           }
         } else if (event.type === "tool_call_done") {
           const row = messages.value.find((m) => m.id === assistantId);
@@ -486,6 +613,7 @@ async function send(
           if (idx >= 0) liveToolActivity[idx] = entry;
           else liveToolActivity.push(entry);
           if (row) row.liveToolActivity = [...liveToolActivity];
+          schedulePersistMessages();
         } else if (event.type === "tool_error") {
           const row = messages.value.find((m) => m.id === assistantId);
           if (row) {
@@ -496,12 +624,23 @@ async function send(
               resultPreview: event.message,
             });
             row.liveToolActivity = [...liveToolActivity];
+            schedulePersistMessages();
           }
         } else if (event.type === "done") {
+          gotStreamTerminal = true;
           const row = messages.value.find((m) => m.id === assistantId);
           if (row) {
-            row.content = event.assistantMessage.content;
+            const episodicSplit = splitAssistantEpisodicSnapshot(
+              event.assistantMessage.content,
+            );
+            row.content = episodicSplit.publicText;
+            Object.assign(row, episodicFieldsFromSplit(episodicSplit));
+            row.planeManifest = enrichManifestWithEpisodicSplit(
+              event.planeManifest,
+              episodicSplit,
+            );
             row.streaming = false;
+            row.replyInterrupted = false;
             const fromDone =
               event.ragHits?.map((h) => h.datasetName).filter(Boolean) ?? [];
             const merged = [...new Set([...ragDatasetNamesForTurn, ...fromDone])];
@@ -514,12 +653,17 @@ async function send(
                   ? [...liveToolActivity]
                   : undefined;
             row.liveToolActivity = undefined;
-            row.planeManifest = event.planeManifest;
+            void flushPersistMessages();
           }
         } else if (event.type === "error") {
-          error.value = event.message;
+          gotStreamTerminal = true;
+          applyStreamFailure(
+            event.message,
+            event.errorClass,
+            event.riskCode,
+          );
           messages.value = messages.value.filter((m) => m.id !== assistantId);
-          if (sessionId) finishActiveChatStream(sessionId);
+          if (sessionId) finishActiveChatStream(sessionId, streamGeneration);
         }
       },
       controller.signal,
@@ -532,25 +676,66 @@ async function send(
         ncpBenchArm: benchArmForTurn,
       },
     );
-    if (streamResult.httpStatus === 400 && sessionId) {
+    if (
+      streamResult.errorClass === "assurance_blocked" &&
+      sessionId
+    ) {
       await recordSessionPreTurnAuditFailure(sessionId);
     }
+    if (!gotStreamTerminal) {
+      const row = messages.value.find((m) => m.id === assistantId);
+      const hasPayload =
+        row &&
+        (row.content.trim().length > 0 ||
+          row.planeManifest ||
+          row.toolActivity?.length);
+      if (!hasPayload) {
+        applyStreamFailure(
+          streamResult.errorMessage ??
+            "Chat stream ended without a reply (try again).",
+          streamResult.errorClass ?? "operational_error",
+          streamResult.riskCode,
+        );
+        messages.value = messages.value.filter((m) => m.id !== assistantId);
+        if (sessionId) finishActiveChatStream(sessionId, streamGeneration);
+      }
+    }
   } catch (e) {
-    if ((e as Error).name !== "AbortError") {
-      error.value = e instanceof Error ? e.message : "Send failed";
+    if ((e as Error).name === "AbortError") {
+      const row = messages.value.find((m) => m.id === assistantId);
+      if (
+        row &&
+        !row.content.trim() &&
+        !row.planeManifest &&
+        !row.toolActivity?.length
+      ) {
+        row.replyInterrupted = true;
+      }
+    } else {
+      applyStreamFailure(
+        e instanceof Error ? e.message : "Send failed",
+        "operational_error",
+      );
       messages.value = messages.value.filter((m) => m.id !== assistantId);
-      if (sessionId) finishActiveChatStream(sessionId);
+      if (sessionId) finishActiveChatStream(sessionId, streamGeneration);
     }
   } finally {
-    if (sessionId) finishActiveChatStream(sessionId);
+    if (sessionId) finishActiveChatStream(sessionId, streamGeneration);
     const row = messages.value.find((m) => m.id === assistantId);
     if (row) row.streaming = false;
-    sending.value = false;
+    if (!sessionId || !getActiveChatStream(sessionId)) {
+      sending.value = false;
+    }
     streamAbort.value = null;
     todoRefreshToken.value += 1;
     await flushPersistMessages();
     scrollThreadToBottom();
   }
+  };
+
+  const inflight = runSend();
+  if (sessionId) trackChatInflight(sessionId, inflight);
+  await inflight;
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -586,6 +771,10 @@ function savingsOptionsFor(msg: UiMessage) {
   });
 }
 
+function manifestsThroughFor(msg: UiMessage) {
+  return manifestsThroughMessage(storedMessagesForIndicators(), msg.id);
+}
+
 useDelegationWs(
   async (payload) => {
     try {
@@ -607,7 +796,10 @@ useDelegationWs(
       });
       await loadMessages(child.id);
     } catch (e) {
-      error.value = e instanceof Error ? e.message : "Delegation tab failed";
+      applyStreamFailure(
+        e instanceof Error ? e.message : "Delegation tab failed",
+        "operational_error",
+      );
     }
   },
   async (payload) => {
@@ -692,6 +884,14 @@ onMounted(() => {
   statusPoll = setInterval(() => {
     if (serverProcessingActive.value) void runtimeStore.refreshProbedStatus();
   }, 5000);
+  const onPageHide = () => {
+    void (async () => {
+      await flushPersistMessages();
+      await flushSessionWrites();
+    })();
+  };
+  window.addEventListener("pagehide", onPageHide);
+  onUnmounted(() => window.removeEventListener("pagehide", onPageHide));
 });
 
 onUnmounted(() => {
@@ -700,8 +900,16 @@ onUnmounted(() => {
   if (sessionId) {
     persistChatScopesForSession(sessionId);
   }
-  void flushSessionRagSettings();
-  void flushPersistMessages();
+  void (async () => {
+    if (sessionId) await waitForChatInflight(sessionId);
+    await flushPersistMessages();
+    await flushSessionWrites();
+  })();
+});
+
+onActivated(() => {
+  void refreshSessionList();
+  todoRefreshToken.value += 1;
 });
 
 watch(
@@ -709,7 +917,9 @@ watch(
     const sessionId = activeSessionId.value;
     if (!sessionId) return null;
     const stream = activeChatStreams[sessionId];
-    return stream ? { id: stream.assistantId, len: stream.content.length } : null;
+    return stream
+      ? { id: stream.assistantId, len: stream.content.length, gen: stream.generation }
+      : null;
   },
   (stream) => {
     const sessionId = activeSessionId.value;
@@ -719,10 +929,8 @@ watch(
       sending.value = true;
       scrollThreadToBottom();
     } else {
-      sending.value = false;
-      for (const m of messages.value) {
-        if (m.streaming) m.streaming = false;
-      }
+      const active = getActiveChatStream(sessionId);
+      sending.value = !!active;
     }
   },
 );
@@ -742,9 +950,8 @@ watch(activeSessionId, async (sessionId, previous) => {
 <template>
   <div class="flex h-[calc(100vh-7.5rem)] max-w-3xl flex-col gap-3">
     <ChatSessionTabs
-      :sessions="sessions"
+      :sessions="sessionsForTabStrip"
       :active-id="activeSessionId"
-      :ncp-benchmark-mode="ecanEffective?.ncpBenchmarkMode === true"
       @select="onSelectSession"
       @add="onAddSession"
       @close="onCloseSession"
@@ -758,9 +965,10 @@ watch(activeSessionId, async (sessionId, previous) => {
     >
       {{ delegationNotice }}
     </Message>
-    <Message v-if="error" severity="error" :closable="false" class="w-full">
-      {{ error }}
-    </Message>
+    <ChatStreamFailureBanner
+      v-if="showStreamFailureBanner && streamFailure"
+      :failure="streamFailure"
+    />
 
     <div
       ref="chatPanelRef"
@@ -848,8 +1056,20 @@ watch(activeSessionId, async (sessionId, previous) => {
               : 'border border-surface bg-surface-50 text-color dark:border-surface-600 dark:bg-surface-800'
           "
         >
+          <p
+            v-if="msg.replyInterrupted"
+            class="m-0 text-muted-color italic"
+          >
+            This reply did not finish (refresh or connection loss during tools). Send again to continue.
+          </p>
+          <p
+            v-else-if="msg.replyStorageIncomplete"
+            class="m-0 text-muted-color italic"
+          >
+            This reply wasn’t saved after refresh. Send again to continue the thread.
+          </p>
           <span
-            v-if="msg.streaming && !msg.content"
+            v-else-if="msg.streaming && !msg.content"
             class="bb-typing-ellipsis text-muted-color"
             role="status"
             aria-live="polite"
@@ -880,16 +1100,16 @@ watch(activeSessionId, async (sessionId, previous) => {
             :manifest="msg.planeManifest"
           />
           <ChatEpisodicToggle
-            v-if="
-              msg.role === 'assistant' &&
-              msg.planeManifest?.owmCommit?.episodicSnapshotText &&
-              !msg.streaming
-            "
-            :owm-commit="msg.planeManifest?.owmCommit"
+            v-if="msg.role === 'assistant' && !msg.streaming"
+            :content="msg.content"
+            :plane-manifest="msg.planeManifest"
+            :episodic-snapshot-text="msg.episodicSnapshotText"
+            :episodic-in-band="msg.episodicInBand"
           />
           <ChatEcanIndicatorChips
             v-if="msg.role === 'assistant' && msg.planeManifest && !msg.streaming"
             :manifest="msg.planeManifest"
+            :manifests-through-this-turn="manifestsThroughFor(msg)"
             :ecan-reference-enabled="ecanEffective?.ecanReference"
             :delegation-scopes-locked="scopesLocked"
             :ncp-benchmark-mode="ecanEffective?.ncpBenchmarkMode === true"
@@ -913,6 +1133,31 @@ watch(activeSessionId, async (sessionId, previous) => {
               Excerpts from: no chunks matched (searched
               {{ msg.ragFootnote.searchedDatasetNames.join(", ") }})
             </template>
+          </p>
+        </div>
+      </div>
+      <div
+        v-if="showOrphanTypingPlaceholder"
+        class="flex justify-start"
+        aria-live="polite"
+      >
+        <div
+          class="max-w-[85%] rounded-border border border-surface bg-surface-50 px-3 py-2 text-sm dark:border-surface-600 dark:bg-surface-800"
+        >
+          <span
+            class="bb-typing-ellipsis text-muted-color"
+            role="status"
+            aria-label="Agent is typing"
+          >
+            <span class="bb-typing-dot" aria-hidden="true">.</span>
+            <span class="bb-typing-dot" aria-hidden="true">.</span>
+            <span class="bb-typing-dot" aria-hidden="true">.</span>
+          </span>
+          <p
+            v-if="serverProcessingActive && chatSendBlockReason"
+            class="m-0 mt-2 text-xs text-muted-color"
+          >
+            {{ chatSendBlockReason }}
           </p>
         </div>
       </div>
@@ -942,7 +1187,7 @@ watch(activeSessionId, async (sessionId, previous) => {
         class="shrink-0 self-end"
         :disabled="!canSend"
         :loading="sending"
-        @click="send"
+        @click="() => void send()"
       >
         <template #icon>
           <FaIcon :icon="faPaperPlane" class="bb-menu-fa-icon" />

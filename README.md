@@ -2,7 +2,7 @@
 
 Chat with your agent and grow its knowledge through **Acquire → Ingest → optional Train** (RAG-first, user-approved ingest).
 
-**Internal product framing:** Big Brain is the **first app built on [ECAN](design/ecan/whitepaper.md)** — a proving ground for the framework whitepaper and for **documented inference efficiency** (see [`design/ecan/`](design/ecan/README.md)).
+Big Brain is the **open reference application** for **[ECAN](design/ecan/ecan-framework-specification-v1.1.md)** (Externalized Cognition Attention Network) — local chat + RAG + tools with measurable prompt efficiency ([`design/ecan/`](design/ecan/README.md), Zenodo [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888)).
 
 ## Quick start (dev container)
 
@@ -52,7 +52,8 @@ Grow → **Train** — export chat JSONL, `compose.train.yml` stub, docs in [`do
 | [`design/`](design/README.md) | UX, routes, API contracts |
 | [`plans/`](plans/README.md) | Session handoff, backlog, phases |
 | [`apps/`](apps/README.md) | `web` (Vue/Vite), `api` (Fastify) |
-| [`packages/shared/`](packages/README.md) | Zod schemas |
+| [`packages/shared/`](packages/README.md) | Zod schemas; re-exports `@ecan-framework/core` |
+| npm `@ecan-framework/*` | Framework ([GitHub](https://github.com/mikeballhaus-ambient/ecan-framework)) |
 | [`runtime/`](runtime/README.md) | Docker Compose, vLLM `llm-chat` + `llm-embed`, manifests |
 
 ## Agents

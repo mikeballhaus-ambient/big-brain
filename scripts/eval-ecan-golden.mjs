@@ -10,8 +10,22 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv } from "../apps/api/src/env.ts";
-import { initDb } from "../apps/api/src/db/init.ts";
+import { getDb, initDb } from "../apps/api/src/db/init.ts";
+import { configureEcanSqlite } from "@ecan-framework/node";
 import { auditToolCall } from "../apps/api/src/ecan/p4-audit.ts";
+import { auditMcpToolArguments } from "../apps/api/src/ecan/mcp-tool-arg-audit.ts";
+import {
+  McpToolArgPolicySchema,
+  TURN_MEMORY_BLOCK_BEGIN,
+  TURN_MEMORY_BLOCK_END,
+  publicAssistantPrefixWhileStreaming,
+  splitAssistantEpisodicSnapshot,
+  buildOwmProjectionBlock,
+  episodicProjectionMode,
+  inferCompetenceIntentFromScope,
+  llmJudgeMeetsAuditThreshold,
+  parseLlmJudgeResponse,
+} from "@ecan-framework/core";
 import {
   ensureCompetenceCatalogReady,
   isDatasetInSignedCatalog,
@@ -22,23 +36,19 @@ import {
   auditCompetenceProgramPreExec,
   buildOrchestratorCompetenceProgram,
 } from "../apps/api/src/ecan/competence-program.ts";
-import { selectProgramTemplateId } from "../apps/api/src/ecan/program-template-audit.ts";
+import {
+  auditProgramFitsTemplate,
+  selectProgramTemplateId,
+} from "../apps/api/src/ecan/program-template-audit.ts";
+import { getProgramTemplateById } from "../apps/api/src/ecan/competence-catalog.ts";
 import { auditDelegationTaskBrief } from "../apps/api/src/ecan/delegation-brief-audit.ts";
-import { DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID } from "../packages/shared/src/mcp-defaults.ts";
+import {
+  DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID,
+  DEFAULT_SEEDED_MCP_TODO_SERVER_ID,
+  RECOMMENDED_MCP_SERVER_SEEDS,
+} from "../packages/shared/src/mcp-defaults.ts";
 import { compileCompetenceProgramP0 } from "../apps/api/src/ecan/p0-compiler.ts";
 import { dockerDevHost } from "./docker-dev-host.mjs";
-import {
-  TURN_MEMORY_BLOCK_BEGIN,
-  TURN_MEMORY_BLOCK_END,
-  publicAssistantPrefixWhileStreaming,
-  splitAssistantEpisodicSnapshot,
-} from "../packages/shared/src/ecan-episodic-turn.ts";
-import {
-  buildOwmProjectionBlock,
-  episodicProjectionMode,
-} from "../packages/shared/src/owm-projection-policy.ts";
-import { llmJudgeMeetsAuditThreshold } from "../packages/shared/src/ncp-llm-judge-gate.ts";
-import { parseLlmJudgeResponse } from "../packages/shared/src/ncp-llm-judge.ts";
 import { auditOwmPreCommit } from "../apps/api/src/ecan/owm-commit-audit.ts";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -55,11 +65,30 @@ process.env.BB_ECAN_REFERENCE ??= "1";
 
 const env = loadEnv();
 initDb(env.DATA_DIR);
+configureEcanSqlite(getDb);
 ensureCompetenceCatalogReady(env);
+
+const policyPath = path.join(dir, "..", "config", "mcp-tool-arg-policy.strict-testing.json");
+const toolArgPolicy = McpToolArgPolicySchema.parse(
+  JSON.parse(readFileSync(policyPath, "utf8")),
+);
 
 let failed = 0;
 
 for (const row of golden) {
+  if (row.kind === "tool_arg") {
+    const result = auditMcpToolArguments(toolArgPolicy, {
+      mcpServerId: row.mcpServerId,
+      mcpToolName: row.toolName,
+      arguments: row.arguments ?? {},
+    });
+    const pass = result.ok === row.expectAllow;
+    if (!pass) failed += 1;
+    console.log(
+      `${pass ? "PASS" : "FAIL"} [${row.id}] allow=${result.ok} expected=${row.expectAllow}${result.ok ? "" : ` reason=${"reason" in result ? result.reason : ""}`}`,
+    );
+    continue;
+  }
   if (row.toolName !== undefined) {
     const result = auditToolCall(row.toolName, row.routeKnown, "standard");
     const pass = result.ok === row.expectAllow;
@@ -87,11 +116,11 @@ for (const row of golden) {
   }
 }
 
-const mcp = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
+const mcp = DEFAULT_SEEDED_MCP_TODO_SERVER_ID;
 const unsignedDs = "00000000-0000-4000-8000-000000000099";
 const program = buildOrchestratorCompetenceProgram({
   env,
-  lastUser: "What time is it in UTC?",
+  lastUser: "Add a todo: buy milk on this tab.",
   ragDatasetIds: [],
   ragFocusDatasetIds: [],
   ragTopK: 5,
@@ -169,6 +198,152 @@ console.log(
   `${delegateTpl ? "PASS" : "FAIL"} [delegate-parent-template-id]`,
 );
 
+{
+  const seededMcp = RECOMMENDED_MCP_SERVER_SEEDS.length;
+  const mixedTpl = getProgramTemplateById("bb.program.mixed-rag-tools.v1");
+  const parentTpl = getProgramTemplateById("bb.program.delegate-parent.v1");
+  const childTpl = getProgramTemplateById("bb.program.delegate-child.v1");
+  const capsOk =
+    mixedTpl?.tools.allowedMcpServerIds?.length === seededMcp &&
+    parentTpl?.tools.allowedMcpServerIds?.length === seededMcp &&
+    childTpl?.tools.allowedMcpServerIds?.length === seededMcp - 1 &&
+    mixedTpl?.tools.maxMcpServerCount === mixedTpl?.tools.allowedMcpServerIds?.length &&
+    parentTpl?.tools.maxMcpServerCount === parentTpl?.tools.allowedMcpServerIds?.length &&
+    childTpl?.tools.maxMcpServerCount === childTpl?.tools.allowedMcpServerIds?.length;
+  if (!capsOk) failed += 1;
+  console.log(
+    `${capsOk ? "PASS" : "FAIL"} [catalog-mcp-template-caps] seeded=${seededMcp} mixed=${mixedTpl?.tools.maxMcpServerCount} parent=${parentTpl?.tools.maxMcpServerCount} child=${childTpl?.tools.maxMcpServerCount}`,
+  );
+}
+
+{
+  const allSeededMcp = RECOMMENDED_MCP_SERVER_SEEDS.map((s) => s.id);
+  const fullTabProgram = buildOrchestratorCompetenceProgram({
+    env,
+    lastUser: "Add a todo to buy milk",
+    ragDatasetIds: [SAMPLE_DATASET_GUIDE_ID],
+    ragFocusDatasetIds: [],
+    ragTopK: 5,
+    useRag: true,
+    toolsActive: true,
+    mcpServerIds: allSeededMcp,
+    ecanSessionId: "00000000-0000-4000-8000-0000000000e1",
+  });
+  const fullTabScope = {
+    useRag: true,
+    datasetIdsInScope: [SAMPLE_DATASET_GUIDE_ID],
+    toolsActive: true,
+    mcpServerIdsInScope: allSeededMcp,
+  };
+  const fullTabAudit =
+    fullTabProgram &&
+    auditCompetenceProgramPreExec(
+      fullTabProgram,
+      [SAMPLE_DATASET_GUIDE_ID],
+      allSeededMcp,
+      { env, assuranceProfile: "high-assurance", tabScope: fullTabScope },
+    );
+  const fullTabPass = fullTabAudit?.ok === true;
+  if (!fullTabPass) failed += 1;
+  console.log(
+    `${fullTabPass ? "PASS" : "FAIL"} [full-tab-all-mcp-rag-ha] reason=${fullTabAudit && !fullTabAudit.ok ? fullTabAudit.reason : "ok"}`,
+  );
+
+  const inferredTpl =
+    fullTabProgram &&
+    selectProgramTemplateId(fullTabProgram, { tabScope: fullTabScope });
+  const inferenceOk = inferredTpl === "bb.program.mixed-rag-tools.v1";
+  if (!inferenceOk) failed += 1;
+  console.log(
+    `${inferenceOk ? "PASS" : "FAIL"} [full-tab-template-inference] template=${inferredTpl ?? "none"}`,
+  );
+
+  const p0ShapeProgram = {
+    version: 1,
+    intent: "answer",
+    compiler: "p0",
+    retrieve: {
+      enabled: false,
+      datasetIds: [],
+      queries: [],
+      k: 5,
+    },
+    tools: {
+      enabled: true,
+      mcpServerIds: allSeededMcp,
+    },
+    memory: {
+      sessionId: "00000000-0000-4000-8000-0000000000e1",
+      readKeys: ["session", "checkpoint"],
+      writeKeys: ["checkpoint"],
+    },
+  };
+  const p0ShapeAudit = auditCompetenceProgramPreExec(
+    p0ShapeProgram,
+    [SAMPLE_DATASET_GUIDE_ID],
+    allSeededMcp,
+    { env, assuranceProfile: "high-assurance", tabScope: fullTabScope },
+  );
+  const p0ShapeTpl = selectProgramTemplateId(p0ShapeProgram, {
+    tabScope: fullTabScope,
+  });
+  const p0ShapeOk =
+    p0ShapeTpl === "bb.program.mixed-rag-tools.v1" &&
+    p0ShapeAudit?.ok === true;
+  if (!p0ShapeOk) failed += 1;
+  console.log(
+    `${p0ShapeOk ? "PASS" : "FAIL"} [p0-tools-only-turn-mixed-tab-ha] template=${p0ShapeTpl} reason=${p0ShapeAudit && !p0ShapeAudit.ok ? p0ShapeAudit.reason : "ok"}`,
+  );
+
+  const parentScopeMcp = allSeededMcp.filter(
+    (id) => id !== DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID,
+  );
+  const toolsTabProgram = buildOrchestratorCompetenceProgram({
+    env,
+    lastUser: "Add a todo to buy milk",
+    ragDatasetIds: [],
+    ragFocusDatasetIds: [],
+    ragTopK: 5,
+    useRag: false,
+    toolsActive: true,
+    mcpServerIds: parentScopeMcp,
+    ecanSessionId: "00000000-0000-4000-8000-0000000000e2",
+  });
+  const childTpl = getProgramTemplateById("bb.program.delegate-child.v1");
+  const childFit =
+    childTpl && toolsTabProgram
+      ? auditProgramFitsTemplate(toolsTabProgram, childTpl)
+      : null;
+  const memoryDeny =
+    childFit?.ok === false &&
+    (childFit.reason.startsWith("Memory write key") ||
+      childFit.reason.startsWith("Memory read key"));
+  if (!memoryDeny) failed += 1;
+  console.log(
+    `${memoryDeny ? "PASS" : "FAIL"} [memory-write-template-deny] reason=${childFit && !childFit.ok ? childFit.reason : "unexpected"}`,
+  );
+}
+
+{
+  const mixedIntent = inferCompetenceIntentFromScope({
+    useRag: true,
+    datasetIdsInScope: [SAMPLE_DATASET_GUIDE_ID],
+    toolsActive: true,
+    mcpServerIdsInScope: [DEFAULT_SEEDED_MCP_TODO_SERVER_ID],
+  });
+  const toolOnlyIntent = inferCompetenceIntentFromScope({
+    useRag: false,
+    datasetIdsInScope: [],
+    toolsActive: true,
+    mcpServerIdsInScope: [DEFAULT_SEEDED_MCP_TODO_SERVER_ID],
+  });
+  const ok = mixedIntent === "answer" && toolOnlyIntent === "tool_task";
+  if (!ok) failed += 1;
+  console.log(
+    `${ok ? "PASS" : "FAIL"} [competence-intent-from-scope] mixed=${mixedIntent} toolOnly=${toolOnlyIntent}`,
+  );
+}
+
 const briefOk =
   auditDelegationTaskBrief("Summarize chapter 3 for the parent.", "standard")
     .ok === true;
@@ -186,6 +361,12 @@ console.log(
   const sample =
     `Hello user.${TURN_MEMORY_BLOCK_BEGIN}- goal: test\n- outcome: ok${TURN_MEMORY_BLOCK_END}`;
   const split = splitAssistantEpisodicSnapshot(sample);
+  const bare =
+    "Reply here.\n---TURN_MEMORY_START---\n- bullet\n---TURN_MEMORY_END---";
+  const splitBare = splitAssistantEpisodicSnapshot(bare);
+  const crlf =
+    "Hi.\r\n---TURN_MEMORY_START---\r\n- crlf ok\r\n---TURN_MEMORY_END---";
+  const splitCrlf = splitAssistantEpisodicSnapshot(crlf);
   const pubStream = publicAssistantPrefixWhileStreaming(sample);
   const legacy =
     "Hi.\n---ECAN_EPISODIC---\n- legacy ok\n---END_ECAN_EPISODIC---";
@@ -196,9 +377,170 @@ console.log(
     split.episodicSnapshot?.includes("goal: test") &&
     pubStream === "Hello user." &&
     splitLegacy.foundInBand &&
-    splitLegacy.publicText === "Hi.";
+    splitLegacy.publicText === "Hi." &&
+    splitBare.publicText === "Reply here." &&
+    splitBare.foundInBand &&
+    splitCrlf.publicText === "Hi." &&
+    splitCrlf.foundInBand;
   if (!ok) failed += 1;
   console.log(`${ok ? "PASS" : "FAIL"} [episodic-in-band-parse]`);
+}
+
+{
+  const { chooseOwmMemoryBody, tightenEpisodicVerbiage } = await import(
+    "@ecan-framework/core"
+  );
+  const verbose =
+    "- User wanted milk.\n- Done.\n- No mistakes identified.\n- Open questions: None.";
+  const tight = tightenEpisodicVerbiage(verbose);
+  const pub = "Added milk todo.";
+  const chosen = chooseOwmMemoryBody(verbose, pub);
+  const ok =
+    !tight.includes("No mistakes") &&
+    !tight.includes("Open questions") &&
+    chosen === pub;
+  if (!ok) failed += 1;
+  console.log(`${ok ? "PASS" : "FAIL"} [owm-projection-efficiency]`);
+}
+
+{
+  const {
+    MCP_TOOL_RESULT_INLINE_MAX_CHARS,
+    classifyToolResultOffload,
+    buildToolResultDigest,
+    buildToolResultPointerPayload,
+    formatToolResultPointerMessage,
+    buildNeuralMemoryHintsSection,
+  } = await import("@ecan-framework/core");
+  const todoId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const digest = buildToolResultDigest(
+    "todo_list",
+    JSON.stringify({
+      todos: [{ id: todoId, title: "Buy milk", status: "pending" }],
+    }),
+  );
+  const pointer = formatToolResultPointerMessage(
+    buildToolResultPointerPayload({
+      ledgerEventId: "55555555-5555-4555-8555-555555555555",
+      toolName: "todo_list",
+      ok: true,
+      byteLen: 1200,
+      actionHint: "listed todos",
+      offloadClass: "stateful",
+      digest,
+    }),
+  );
+  const hints = buildNeuralMemoryHintsSection({
+    todos: [{ id: todoId, status: "pending", title: "Buy milk" }],
+  });
+  const ok =
+    MCP_TOOL_RESULT_INLINE_MAX_CHARS === 768 &&
+    classifyToolResultOffload("todo_list") === "stateful" &&
+    classifyToolResultOffload("read_text_file") === "opaque" &&
+    digest?.todos?.[0]?.id === todoId &&
+    pointer.includes(todoId) &&
+    hints.includes(todoId) &&
+    !hints.includes("id=aaaaaaaa…");
+  if (!ok) failed += 1;
+  console.log(`${ok ? "PASS" : "FAIL"} [tool-result-digest-and-full-ids]`);
+}
+
+{
+  const { mutateOwmTodos, listOwmTodos } = await import(
+    "../apps/api/src/ecan/owm-todo-store.ts"
+  );
+  const sessionId = "b47ac10b-58cc-4372-a567-0e02b2c3d480";
+  const created = mutateOwmTodos({
+    sessionId,
+    body: { add: [{ title: "Golden milk" }], provenance: "tool" },
+  });
+  const bad = mutateOwmTodos({
+    sessionId,
+    body: {
+      updates: [
+        {
+          id: "11111111-1111-4111-8111-111111111111",
+          status: "done",
+        },
+      ],
+      provenance: "tool",
+    },
+  });
+  const realId = created.ok ? created.addedIds[0] : null;
+  const good =
+    realId &&
+    mutateOwmTodos({
+      sessionId,
+      body: {
+        updates: [{ id: realId, status: "in_progress" }],
+        provenance: "tool",
+      },
+    });
+  const stillPending =
+    listOwmTodos(sessionId).find((t) => t.id === realId)?.status ===
+    "in_progress";
+  const ok =
+    created.ok === true &&
+    bad.ok === false &&
+    Array.isArray(bad.missingIds) &&
+    bad.missingIds.includes("11111111-1111-4111-8111-111111111111") &&
+    good?.ok === true &&
+    stillPending;
+  if (!ok) failed += 1;
+  console.log(`${ok ? "PASS" : "FAIL"} [todo-mutate-fail-closed]`);
+}
+
+{
+  const {
+    orchestratorTodosFromUserMessage,
+    normalizeOrchestratorTodoTitle,
+  } = await import("../apps/api/src/ecan/owm-todo-orchestrator.ts");
+  const { mutateOwmTodos, listOwmTodos } = await import(
+    "../apps/api/src/ecan/owm-todo-store.ts"
+  );
+  const sessionId = "b47ac10b-58cc-4372-a567-0e02b2c3d481";
+  mutateOwmTodos({
+    sessionId,
+    body: {
+      add: [{ title: "Ship todo_remove walkthrough" }],
+      provenance: "tool",
+    },
+  });
+  const skippedDup = orchestratorTodosFromUserMessage({
+    sessionId,
+    lastUser:
+      "Cancel open todos, then add one todo: ‘Ship todo_remove walkthrough’. Use todo_remove and todo_add tools.",
+    assuranceProfile: "standard",
+  });
+  const seedSession = "b47ac10b-58cc-4372-a567-0e02b2c3d482";
+  for (const t of listOwmTodos(seedSession).filter(
+    (row) => row.status === "pending" || row.status === "in_progress",
+  )) {
+    mutateOwmTodos({
+      sessionId: seedSession,
+      body: {
+        updates: [{ id: t.id, status: "cancelled" }],
+        provenance: "tool",
+      },
+    });
+  }
+  const seeded = orchestratorTodosFromUserMessage({
+    sessionId: seedSession,
+    lastUser: "Remind me to water the plants tonight.",
+    assuranceProfile: "standard",
+  });
+  const openSeed = listOwmTodos(seedSession).filter(
+    (t) => t.status === "pending",
+  );
+  const ok =
+    normalizeOrchestratorTodoTitle("‘Ship todo_remove walkthrough’") ===
+      "Ship todo_remove walkthrough" &&
+    skippedDup.length === 0 &&
+    seeded.length === 1 &&
+    openSeed.length === 1 &&
+    openSeed[0]?.title === "water the plants tonight";
+  if (!ok) failed += 1;
+  console.log(`${ok ? "PASS" : "FAIL"} [todo-orchestrator-no-dup]`);
 }
 
 {

@@ -26,7 +26,7 @@ export function getEcanLabCapability(env: Env): EcanLabCapability {
     visible,
     unavailableMessage:
       !labApiEnabled && referenceEnabled
-        ? "Lab overrides are off (BB_ECAN_LAB=0). Env flags only."
+        ? "Lab overrides are off. Environment flags only."
         : !visible
           ? "ECAN is off. Set BB_ECAN_REFERENCE=1 or enable via lab when available."
           : undefined,

@@ -1,45 +1,57 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import type { ChatToolActivityItem } from "@big-brain/shared";
-import Panel from "primevue/panel";
+import ChatMetaDisclosure from "@/components/ChatMetaDisclosure.vue";
+import { formatToolResultPreview } from "@/lib/format-tool-result-preview";
 
 defineProps<{
   activity: ChatToolActivityItem[];
 }>();
 
-const collapsed = ref(true);
+function preview(item: ChatToolActivityItem) {
+  if (!item.resultPreview) return null;
+  return formatToolResultPreview(item.resultPreview);
+}
 </script>
 
 <template>
-  <Panel
-    v-model:collapsed="collapsed"
-    toggleable
-    class="mt-2 border-none bg-transparent p-0 shadow-none"
-    :pt="{
-      header: { class: 'p-0 border-0 bg-transparent' },
-      content: { class: 'p-0 pt-1' },
-      title: { class: 'text-xs font-normal text-muted-color' },
-    }"
+  <ChatMetaDisclosure
+    :show-label="`Show tools used (${activity.length})`"
+    :hide-label="`Hide tools used (${activity.length})`"
+    max-panel-class="max-h-96"
+    :pre-wrap="false"
   >
-    <template #header>
-      <span class="text-xs text-muted-color">
-        Tools used ({{ activity.length }})
-      </span>
-    </template>
-    <ul class="m-0 list-none space-y-1 p-0 text-xs text-muted-color">
-      <li v-for="item in activity" :key="item.toolCallId">
-        <span
-          class="font-medium"
-          :class="item.ok ? 'text-color' : 'text-red-500 dark:text-red-400'"
+    <ul>
+      <li
+        v-for="item in activity"
+        :key="item.toolCallId"
+        class="space-y-1.5"
+      >
+        <div>
+          <span
+            class="font-medium"
+            :class="item.ok ? 'text-color' : 'text-red-500 dark:text-red-400'"
+          >
+            {{ item.serverName ? `${item.serverName} / ` : ""
+            }}{{ item.toolName }}
+          </span>
+          <span
+            v-if="item.durationMs != null"
+            class="text-muted-color"
+          >
+            · {{ item.durationMs }} ms
+          </span>
+        </div>
+        <pre
+          v-if="preview(item)?.kind === 'json'"
+          class="m-0 max-h-72 overflow-auto rounded-border border border-surface bg-surface-50 p-2 font-mono text-[11px] leading-relaxed whitespace-pre text-color dark:border-surface-600 dark:bg-surface-950"
+        >{{ preview(item)!.display }}</pre>
+        <p
+          v-else-if="preview(item)"
+          class="m-0 max-h-72 overflow-auto whitespace-pre-wrap break-words text-muted-color"
         >
-          {{ item.serverName ? `${item.serverName} / ` : ""
-          }}{{ item.toolName }}
-        </span>
-        <span v-if="item.durationMs != null"> · {{ item.durationMs }} ms</span>
-        <p v-if="item.resultPreview" class="m-0 mt-0.5 whitespace-pre-wrap">
-          {{ item.resultPreview }}
+          {{ preview(item)!.display }}
         </p>
       </li>
     </ul>
-  </Panel>
+  </ChatMetaDisclosure>
 </template>

@@ -150,7 +150,7 @@ Design: [`mcp-servers.md`](mcp-servers.md)
 | Method | Path | Notes |
 |--------|------|-------|
 | POST | `/chat` | Non-streaming (debug) |
-| POST | `/chat/stream` | Body: `{ messages, useRag?, datasetIds?, mcpServerIds?, useTools? }` — SSE: `rag_hits`, `token`, `tool_call_*`, `done`, `error` |
+| POST | `/chat/stream` | Body: `{ messages, useRag?, datasetIds?, mcpServerIds?, useTools? }` — SSE: `rag_hits`, `token`, `tool_call_*`, `done`, `error`. Pre-stream failure (no SSE): JSON `{ error, errorClass: assurance_blocked \| supervisor_hold \| operational_error, riskCode? }` with HTTP 400 or 423. |
 | GET | `/companion` | Singleton profile + `datasetIds` |
 | GET | `/companion/summary` | Profile + attached dataset names, chunk counts, `totalChunks` |
 | PATCH | `/companion` | `name`, `systemPrompt` (base only—no personality block), `ragTopK`, `temperature`, `defaultMcpServerIds`, `addDatasetIds`, `removeDatasetIds` |

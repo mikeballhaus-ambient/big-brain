@@ -33,6 +33,16 @@ function onLabel(on: boolean) {
           <Tag :value="effective.sources.compactCompiler" severity="secondary" />
         </li>
         <li class="flex flex-wrap items-center gap-2">
+          <span class="text-muted-color">Chat prompt debug</span>
+          <Tag :value="onLabel(effective.chatPromptDebug)" severity="secondary" />
+          <Tag :value="effective.sources.chatPromptDebug" severity="secondary" />
+        </li>
+        <li class="flex flex-wrap items-center gap-2">
+          <span class="text-muted-color">Tool result offload</span>
+          <Tag :value="effective.toolResultOffload" severity="secondary" />
+          <Tag :value="effective.sources.toolResultOffload" severity="secondary" />
+        </li>
+        <li class="flex flex-wrap items-center gap-2">
           <span class="text-muted-color">Assurance</span>
           <Tag :value="effective.assuranceProfile" severity="info" />
           <Tag :value="effective.sources.assuranceProfile" severity="secondary" />

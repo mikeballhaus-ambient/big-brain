@@ -18,6 +18,30 @@ import {
   loadEcanCompetenceCatalog,
 } from "./competence-catalog.js";
 
+/** Keep maxMcpServerCount aligned with explicit allowlists (UI derives max from selection). */
+function normalizeProgramTemplateTools(
+  template: CompetenceProgramTemplate,
+): CompetenceProgramTemplate {
+  if (!template.tools.enabled) {
+    return {
+      ...template,
+      tools: { enabled: false, maxMcpServerCount: 0 },
+    };
+  }
+  const ids = template.tools.allowedMcpServerIds;
+  if (ids?.length) {
+    return {
+      ...template,
+      tools: {
+        enabled: true,
+        maxMcpServerCount: ids.length,
+        allowedMcpServerIds: ids,
+      },
+    };
+  }
+  return template;
+}
+
 function signProgramTemplate(
   env: Env,
   competenceId: string,
@@ -58,7 +82,7 @@ export function upsertProgramTemplateCatalogEntry(
     env,
     input.competenceId,
     input.name,
-    input.template,
+    normalizeProgramTemplateTools(input.template),
   );
   const rest = catalog.entries.filter(
     (e) =>

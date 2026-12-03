@@ -26,15 +26,19 @@ export function buildRagSystemPrompt(
     retrievalFailed?: boolean;
   },
 ): string {
+  const ragActive =
+    hits.length > 0 || (activeDatasetNames?.length ?? 0) > 0;
   const mcpCoexist =
-    options?.mcpToolsEnabled ? `\n\n${formatRagMcpCoexistenceBlock()}` : "";
+    options?.mcpToolsEnabled && ragActive
+      ? `\n\n${formatRagMcpCoexistenceBlock()}`
+      : "";
   const activeLine =
     activeDatasetNames && activeDatasetNames.length > 0
       ? `Retrieval enabled this turn for: ${activeDatasetNames.join(", ")}.`
       : "";
 
   if (hits.length === 0) {
-    if (!activeDatasetNames?.length) return `${baseSystem}${mcpCoexist}`;
+    if (!activeDatasetNames?.length) return baseSystem;
     return buildRagSystemPromptNoHits(baseSystem, activeDatasetNames, {
       mcpToolsEnabled: options?.mcpToolsEnabled,
       userQuery: options?.userQuery,
@@ -65,7 +69,9 @@ export function buildRagSystemPromptNoHits(
   options?: { mcpToolsEnabled?: boolean; userQuery?: string; retrievalFailed?: boolean },
 ): string {
   const mcpCoexist =
-    options?.mcpToolsEnabled ? `\n\n${formatRagMcpCoexistenceBlock()}` : "";
+    options?.mcpToolsEnabled
+      ? `\n\n${formatRagMcpCoexistenceBlock()}`
+      : "";
   const activeLine =
     activeDatasetNames.length > 0
       ? `Retrieval enabled this turn for: ${activeDatasetNames.join(", ")}.`

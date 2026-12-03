@@ -2,7 +2,7 @@
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAppCapabilities } from "@/composables/useAppCapabilities";
-import { ECAN_FRAMEWORK_ZENODO_URL } from "@/lib/ecan-zenodo";
+import { ECAN_FRAMEWORK_URL } from "@/lib/ecan-zenodo";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faBrain,
@@ -36,7 +36,7 @@ onMounted(() => {
 
 type SectionLink = {
   label: string;
-  to: { name: string };
+  to: { name: string; query?: Record<string, string> };
   icon?: IconDefinition;
 };
 
@@ -52,11 +52,11 @@ const ecanLabSection: SectionCard = {
   title: "ECAN lab",
   icon: faFlask,
   blurb:
-    "Explore the reference implementation of ECAN—externalized cognition across retrieval, tools, working memory (OWM), and assurance gates.",
+    "Tune the ECAN reference stack, compare token savings, and inspect what each chat turn committed to session memory.",
   bullets: [
-    "Configuration, NCP reports, OWM sessions (checkpoints, todos, ledger)",
-    "Turn trace and signed MCP competence catalog",
-    "NCP benchmark arms in chat when lab mode is on",
+    "Configuration and effective settings (no Compose edit for every tweak)",
+    "Reports: prompt tokens vs full-history baseline",
+    "Sessions, turn trace, and signed tool / dataset catalog",
   ],
   links: [
     { label: "Configuration", to: { name: "ecan-configure" }, icon: faSliders },
@@ -64,11 +64,6 @@ const ecanLabSection: SectionCard = {
     { label: "Sessions", to: { name: "ecan-sessions" }, icon: faTimeline },
     { label: "Turn trace", to: { name: "ecan-turns" }, icon: faRoute },
     { label: "Catalog", to: { name: "ecan-catalog" }, icon: faBook },
-    {
-      label: "Program templates",
-      to: { name: "ecan-catalog", query: { tab: "templates" } },
-      icon: faLayerGroup,
-    },
   ],
 };
 
@@ -76,24 +71,26 @@ const baseSections: SectionCard[] = [
   {
     title: "Chat",
     icon: faComments,
-    blurb: "Talk to your companion. Answers can use whatever knowledge you have indexed—grounded in your data, not generic web guesses.",
+    blurb:
+      "Talk to your companion. Answers can use indexed knowledge and the tools you enable—grounded in your data, not generic web guesses.",
     bullets: [
-      "Streaming replies with session history",
-      "Knowledge and MCP toggles side by side—per chat tab",
-      "RAG from datasets plus tool calls (time, data files, SQLite, URL fetch)",
-      "Optional trained personality for tone and pacing",
-      "ECAN reference (when enabled): competence program, plane manifest, OWM commits per turn",
+      "Streaming replies with per-tab history",
+      "Knowledge and tools toggles per chat tab",
+      "Retrieval from attached datasets plus MCP tool calls",
+      "Session todos and optional trained personality",
+      "Optional ECAN mode: session memory, policy checks, savings chips",
     ],
     links: [{ label: "Go to Chat", to: { name: "chat" } }],
   },
   {
     title: "Grow brain",
     icon: faWandMagicSparkles,
-    blurb: "Add knowledge in two steps: bring sources in, then approve ingestion so vectors land in Chroma.",
+    blurb:
+      "Add knowledge in two steps: bring sources in, then approve ingestion before anything is indexed for chat.",
     bullets: [
-      "Files and URLs into datasets you manage",
-      "Ingestion copilot suggests chunking; you approve before embed",
-      "Multiple datasets compound on one agent over time",
+      "Files, URLs, feeds, git archives, API snapshots, SQLite extracts",
+      "Ingestion copilot suggests parse/chunk settings; you approve first",
+      "Multiple datasets compound on one companion over time",
     ],
     links: [
       { label: "Acquire", to: { name: "grow-acquire" }, icon: faCloudArrowDown },
@@ -104,13 +101,12 @@ const baseSections: SectionCard[] = [
     title: "Configure",
     icon: faGear,
     blurb:
-      "Shape who the agent is, how it sounds, where its knowledge lives, which MCP tools new chats start with, and how the embedded LLM runs.",
+      "Shape the companion’s instructions, default tools, personality, datasets, and local model runtime.",
     bullets: [
-      "Agent: instructions, datasets, default MCP servers for new tabs",
-      "Tools & MCP: add, test, and enable servers (stdio or HTTP)",
-      "Personality: custom voices (describe, dataset, train, install)",
-      "Datasets: list, detail, and management outside the grow flow",
-      "Runtime: start/stop LLM, verify models, Chroma health",
+      "Agent: system instructions, attached datasets, default MCP servers",
+      "Tools & MCP: add, test, and enable servers for chat tabs",
+      "Personality: voices (describe, train, install)",
+      "Datasets and Runtime: manage knowledge and model health",
     ],
     links: [
       { label: "Agent", to: { name: "agent" }, icon: faUserGear },
@@ -129,14 +125,16 @@ const sections = computed(() => {
   return baseSections;
 });
 
-function go(to: { name: string }) {
+function go(to: { name: string; query?: Record<string, string> }) {
   void router.push(to);
 }
 </script>
 
 <template>
   <div class="max-w-7xl space-y-10 pb-8">
-    <header class="space-y-4 rounded-border border border-surface bg-surface-0 p-6 dark:border-surface-700 dark:bg-surface-900 md:p-8">
+    <header
+      class="space-y-4 rounded-border border border-surface bg-surface-0 p-6 dark:border-surface-700 dark:bg-surface-900 md:p-8"
+    >
       <div class="flex items-start gap-4">
         <div
           class="flex h-14 w-14 shrink-0 items-center justify-center rounded-border bg-primary/10 text-primary"
@@ -147,30 +145,40 @@ function go(to: { name: string }) {
         <div class="min-w-0 space-y-3">
           <h1 class="m-0 text-2xl font-semibold text-color md:text-3xl">Big Brain</h1>
           <p class="m-0 text-base leading-relaxed text-muted-color">
-            A companion app for chatting with an agent you configure yourself. Index knowledge with
-            Acquire and Ingest, then ask questions grounded in your datasets—or let the agent use
-            MCP tools to inspect your data folder, query app metadata, check the time, or fetch a
-            live page when that helps. One agent, compounding knowledge, optional personality.
+            A local companion you configure yourself. Grow knowledge with
+            <span class="text-color">Acquire</span> and
+            <span class="text-color">Ingest</span>, chat with answers grounded in your datasets, and
+            optionally let the agent use MCP tools—files under your data folder, app metadata,
+            session todos, URL fetch, and more. One companion, compounding knowledge, optional
+            personality.
           </p>
-          <p class="m-0 mt-4 text-base leading-relaxed text-muted-color">
-            <span class="font-medium text-color">ECAN</span>
-            — Externalized Cognition Attention Network — powers the optional reference stack. Each turn
-            follows the Competence Compiler Pattern: compile retrieval and tools, run policy gates,
-            execute, then commit durable state in
-            <abbr title="Offloaded Working Memory" class="no-underline">OWM</abbr>
-            instead of endlessly inflating chat history.
-          </p>
-          <EcanDualGoalsCards class="mt-4" />
+          <template v-if="capabilities?.ecan.visible">
+            <p class="m-0 text-base leading-relaxed text-muted-color">
+              <span class="font-medium text-color">ECAN</span>
+              (Externalized Cognition Attention Network) is the optional reference stack in this
+              app: retrieval and tools are planned each turn, policy is checked outside the chat
+              model, and durable state lands in session memory instead of endlessly replaying chat
+              history.
+            </p>
+            <EcanDualGoalsCards class="mt-4" />
+          </template>
           <div class="mt-5 flex flex-wrap items-center gap-3">
             <Button label="Start chatting" @click="go({ name: 'chat' })" />
             <a
-              :href="ECAN_FRAMEWORK_ZENODO_URL"
+              :href="ECAN_FRAMEWORK_URL"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex min-h-10 items-center justify-center rounded-border border border-surface-200 bg-surface-0 px-3 text-sm font-medium text-primary no-underline transition-colors hover:bg-surface-100 dark:border-surface-600 dark:bg-surface-900 dark:hover:bg-surface-800"
             >
-              ECAN v1.1 whitepaper (Zenodo)
+              ECAN framework
             </a>
+            <Button
+              v-if="capabilities?.ecan.visible"
+              label="ECAN lab"
+              severity="secondary"
+              outlined
+              @click="go({ name: 'ecan-configure' })"
+            />
           </div>
         </div>
       </div>

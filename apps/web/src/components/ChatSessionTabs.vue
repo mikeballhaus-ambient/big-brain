@@ -1,26 +1,12 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { faPlus, faXmark } from "@fortawesome/free-solid-svg-icons";
 import Button from "primevue/button";
 import type { ChatSessionRecord } from "@/db/chat-db";
-import { sessionTabMicroLabels } from "@/lib/ecan-session-indicators";
 
-const props = defineProps<{
+defineProps<{
   sessions: ChatSessionRecord[];
   activeId: string | undefined;
-  ncpBenchmarkMode?: boolean;
 }>();
-
-const tabLabels = computed(() => {
-  const map = new Map<
-    string,
-    { savings: string | null; risk: string } | null
-  >();
-  for (const s of props.sessions) {
-    map.set(s.id, sessionTabMicroLabels(s, props.ncpBenchmarkMode));
-  }
-  return map;
-});
 
 const emit = defineEmits<{
   select: [sessionId: string];
@@ -62,15 +48,7 @@ function onTabClick(sessionId: string) {
         :title="session.title"
         @click="onTabClick(session.id)"
       >
-        <span class="block truncate">{{ session.title }}</span>
-        <span
-          v-if="tabLabels.get(session.id)"
-          class="mt-0.5 flex items-center justify-between gap-1 text-[10px] leading-tight opacity-90"
-          :class="session.id === activeId ? 'text-primary-contrast/90' : 'text-muted-color'"
-        >
-          <span class="truncate">{{ tabLabels.get(session.id)?.savings ?? "— save" }}</span>
-          <span class="shrink-0 truncate">{{ tabLabels.get(session.id)?.risk }}</span>
-        </span>
+        <span class="block truncate py-0.5">{{ session.title }}</span>
       </button>
       <button
         type="button"

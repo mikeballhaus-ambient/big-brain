@@ -1,10 +1,10 @@
 # User-configured MCP servers
 
-**Status:** Design (next major feature) · **Implementation:** [`../plans/mcp-implementation.md`](../plans/mcp-implementation.md)
+**Status:** Shipped (v1) · Historical plan: [`../plans/mcp-implementation.md`](../plans/mcp-implementation.md)
 
 ## Problem
 
-Chat today is **RAG + local Qwen** only: no tools, no agent loop. Users want **MCP servers** (filesystem, GitHub, custom APIs) wired into **Big Brain’s agent**, configured in-product—not only in Cursor.
+Chat that is **RAG-only** cannot act on the host. Users want **MCP servers** (filesystem, SQLite, fetch, session todos, delegation) wired into **Big Brain’s agent**, configured in-product—not only in an IDE.
 
 ## Goals (v1)
 
@@ -94,15 +94,14 @@ mcpServerIds?: string[]; // subset of enabled configs for this turn
 useTools?: boolean; // default true when mcpServerIds non-empty
 ```
 
-**Agent defaults:** `companion.defaultMcpServerIds[]` on the agent profile (warmup / recommendations). **New chat tabs** default to **all enabled MCP servers** selected in Tools for this chat unless the tab has saved scope.
+**Agent defaults:** `companion.defaultMcpServerIds[]` on the agent profile (warmup / recommendations). **New chat tabs** inherit that list (often **empty** with **Standard** voice)—not every enabled MCP catalog entry—unless the tab already saved scope.
 
 **Persistence:** SQLite table `mcp_servers` or JSON under `data/mcp/servers.json` v1; secrets in `data/secrets/mcp.env` (gitignored), referenced by id from env map.
 
-**Recommended presets** (seeded on API boot when missing; all **enabled** by default; companion `defaultMcpServerIds` selects all four for new chat tabs):
+**Recommended presets** (seeded on API boot when missing; all **enabled** in the MCP catalog). Optional starter pack: `COMPANION_MCP_STARTER_SERVER_IDS` (Agent UI)—**not** applied automatically for Standard voice.
 
 | Preset | Command | Role |
 |--------|---------|------|
-| **Time** | `uvx mcp-server-time` | Live clock / timezones (tool-loop smoke test) |
 | **Filesystem (data, read-only)** | `npx -y @modelcontextprotocol/server-filesystem@2.3.0 $DATA_DIR --read-only` | Pin 2.x so `--read-only` is honored (unpinned npx may use 1.x and log spurious path warnings) |
 | **SQLite (app database)** | `npx -y mcp-server-sqlite-npx …/db/big-brain.sqlite` (THE-LAB `the-lab-db` pattern) | Metadata queries; avoid `uvx mcp-server-sqlite` (Python SDK 2.x crash) |
 | **Fetch (web URL)** | `uvx mcp-server-fetch` | One-off HTTPS page reads; use **Acquire URL** for indexed knowledge |
@@ -126,7 +125,6 @@ Paths use `DATA_DIR` at seed time. Requires `uv`/`uvx` and `npx` on the API host
 System prompt addition when tools enabled (`companion-voice.ts`, applied after `list_tools`):
 
 - Lists exact callable tool names for the turn.
-- Requires Time tools for clock questions (no guessing).
 - Separates MCP from RAG/Acquire; retrieved guide text must not override MCP availability.
 
 ## Security

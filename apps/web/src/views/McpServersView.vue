@@ -354,7 +354,7 @@ onMounted(() => {
       <template #title>No MCP servers</template>
       <template #content>
         <p class="m-0 text-sm text-muted-color">
-          Click Add recommended for Time, read-only data filesystem, app SQLite, and web fetch.
+          Click Add recommended for read-only data filesystem, app SQLite, web fetch, session todos, delegation, and neural memory.
         </p>
       </template>
     </Card>
@@ -487,7 +487,7 @@ onMounted(() => {
             id="mcp-args"
             v-model="formArgs"
             class="w-full font-mono text-sm"
-            placeholder="mcp-server-time"
+            placeholder="mcp-server-fetch"
           />
         </div>
         <div>
@@ -518,7 +518,7 @@ onMounted(() => {
         v-model="importJson"
         class="w-full font-mono text-sm"
         rows="10"
-        placeholder='{ "mcpServers": { "time": { "command": "uvx", "args": ["mcp-server-time"] } } }'
+        placeholder='{ "mcpServers": { "fetch": { "command": "uvx", "args": ["mcp-server-fetch"] } } }'
       />
       <template #footer>
         <Button label="Cancel" severity="secondary" text @click="showImport = false" />

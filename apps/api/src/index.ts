@@ -35,15 +35,18 @@ import {
   ensureStandardVoiceActiveWhenIdle,
   reconcileVoiceModeWhenStandardActive,
 } from "./training/ensure-standard-voice.js";
-import { initDb } from "./db/init.js";
+import { initDb, getDb } from "./db/init.js";
 import { repairIngestJobsFromChroma } from "./db/repair-ingest-jobs.js";
 import { scheduleLlmWarmupOnBoot } from "./lib/schedule-llm-warmup-on-boot.js";
 import { scheduleMcpWarmupOnBoot } from "./lib/schedule-mcp-warmup-on-boot.js";
 import { mcpRuntimePool } from "./mcp/mcp-runtime-pool.js";
+import { attachMcpRuntimeLogger } from "./mcp/mcp-debug-log.js";
+import { configureEcanSqlite } from "@ecan-framework/node";
 
 const env = loadEnv();
 
 initDb(env.DATA_DIR);
+configureEcanSqlite(getDb);
 ensureEcanLabPolicyReady(env);
 ensureCompetenceCatalogReady(env);
 const mcpSeeded = ensureDefaultMcpServers(env);
@@ -71,6 +74,7 @@ try {
 }
 
 const app = Fastify({ logger: true });
+attachMcpRuntimeLogger(app.log);
 
 await app.register(cors, { origin: true });
 await app.register(multipart);

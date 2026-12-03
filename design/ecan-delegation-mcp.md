@@ -114,7 +114,7 @@ P4 is **not** a separate “sub-agent policy editor” in v1. Compliance is **da
 | Knob | Where | What it enforces for sub-agents |
 |------|--------|--------------------------------|
 | **Assurance profile** | ECAN lab / env | `baseline` — companion only; `standard` — zero-spawn regex + tool allowlist when ECAN on; `high-assurance` — catalog + program templates + delegation manifest audit |
-| **Competence catalog** | Signed JSON | `bb.preset.delegation.v1`, `bb.program.delegate-parent.v1`, `bb.program.delegate-child.v1`, dataset/MCP rows |
+| **Competence catalog** | Signed JSON + **ECAN lab → Catalog → Templates** | MCP rows + program templates; **allowed MCP servers** checkboxes persist `template.tools.allowedMcpServerIds` (e.g. delegate-child: 5 servers, no delegation) |
 | **Delegation manifest** | `delegation_request_tab` args | Structured `taskBrief`, capped lists of child datasets/MCP, optional `childProgramTemplateId`, no `systemPrompt` field |
 | **Child tab binding** | Host after UI opens tab | Scopes frozen in Dexie + chat route clamps RAG/MCP; child cannot call delegation MCP |
 | **Per-turn program audit** | `auditCompetenceProgramPreExec` | Child turns use forced `delegate-child` template id; compiled program must ⊆ template in HA |

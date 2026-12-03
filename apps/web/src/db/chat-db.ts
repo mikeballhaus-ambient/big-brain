@@ -1,5 +1,9 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { NcpBenchArm, PlaneManifest } from "@big-brain/shared";
+import type {
+  ChatToolActivityItem,
+  NcpBenchArm,
+  PlaneManifest,
+} from "@big-brain/shared";
 
 export type StoredChatMessage = {
   id: string;
@@ -7,6 +11,12 @@ export type StoredChatMessage = {
   content: string;
   createdAt: number;
   planeManifest?: PlaneManifest;
+  toolActivity?: ChatToolActivityItem[];
+  /** Parsed turn-memory block (UI toggle); mirrored from `owmCommit` when present. */
+  episodicSnapshotText?: string;
+  episodicInBand?: boolean;
+  /** Saved while a stream was in flight; cleared on `done`. */
+  pendingReply?: boolean;
 };
 
 export type ChatSessionRecord = {

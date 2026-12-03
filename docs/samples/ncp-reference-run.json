@@ -1,55 +1,114 @@
 {
   "framework": "ECAN",
   "specVersion": "1.1",
-  "note": "Illustrative NCP report shape — replace with live GET /api/v1/ecan/ncp/report after a bench session",
-  "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
-  "summary": {
-    "turnCount": 3,
-    "totalEnergyProxy": 4200,
-    "avgPromptTokens": 380,
-    "avgForwardPasses": 1.33
-  },
-  "turns": [
-    {
-      "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
-      "turnIndex": 0,
-      "promptTokens": 520,
-      "outputTokens": 180,
-      "forwardPasses": 1,
-      "energyProxy": 1800,
-      "compiler": "orchestrator",
-      "assuranceProfile": "standard",
-      "ncpBenchArm": "ecan",
-      "createdAt": "2026-11-30T12:00:00.000Z"
-    },
-    {
-      "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
-      "turnIndex": 1,
-      "promptTokens": 310,
-      "outputTokens": 220,
-      "forwardPasses": 1,
-      "energyProxy": 1200,
-      "compiler": "orchestrator",
-      "assuranceProfile": "standard",
-      "ncpBenchArm": "ecan",
-      "createdAt": "2026-11-30T12:02:00.000Z"
-    },
-    {
-      "sessionId": "b47ac10b-58cc-4372-a567-0e02b2c3d479",
-      "turnIndex": 2,
-      "promptTokens": 310,
-      "outputTokens": 150,
-      "forwardPasses": 2,
-      "energyProxy": 1200,
-      "compiler": "p0",
-      "assuranceProfile": "standard",
-      "ncpBenchArm": "b",
-      "createdAt": "2026-11-30T12:05:00.000Z"
-    }
-  ],
-  "qualityFloorExample": {
+  "note": "Illustrative paired NCP report (arm a vs ecan) for replication docs — replace totals with live GET /api/v1/ecan/ncp/report after a scripted bench session. Token figures are char/4 proxies, not GPU joules.",
+  "qualityFloor": {
     "taskSuccessMin": 0.95,
-    "epsilonExample": 0.22,
-    "pairedRequirement": "Report ε only with task success ≥ floor (spec §7.2)"
+    "pairedRequirement": "Report ε only with task success ≥ floor (spec §7.2)",
+    "taskSuccessObserved": 1.0,
+    "battery": "eval:ncp unit + walkthrough §1.5 shape (long thread + hybrid tool offload)"
+  },
+  "epsilonDefinitions": {
+    "gross": "1 − T_in_ecan / T_in_baseline (full product prefill including shared system+MCP floor)",
+    "variableSlice": "1 − (T_ecan − floor) / (T_baseline − floor); floor = system + tools[] schemas",
+    "ccpCompileForEfficiency": "orchestrator (P0 compact compiler off — scored separately if enabled)"
+  },
+  "arms": {
+    "a": {
+      "label": "Baseline companion (ECAN off, full history)",
+      "summary": {
+        "turnCount": 8,
+        "totalEnergyProxy": 196000,
+        "avgPromptTokens": 24500,
+        "avgForwardPasses": 1.5
+      },
+      "turns": [
+        {
+          "turnIndex": 0,
+          "promptTokens": 14200,
+          "outputTokens": 180,
+          "forwardPasses": 1,
+          "energyProxy": 14380,
+          "compiler": null,
+          "assuranceProfile": "baseline",
+          "ncpBenchArm": "a"
+        },
+        {
+          "turnIndex": 7,
+          "promptTokens": 38000,
+          "outputTokens": 220,
+          "forwardPasses": 2,
+          "energyProxy": 76440,
+          "compiler": null,
+          "assuranceProfile": "baseline",
+          "ncpBenchArm": "a"
+        }
+      ]
+    },
+    "ecan": {
+      "label": "ECAN reference (OWM projection, hybrid tool offload, orchestrator compile)",
+      "summary": {
+        "turnCount": 8,
+        "totalEnergyProxy": 128000,
+        "avgPromptTokens": 16000,
+        "avgForwardPasses": 1.5
+      },
+      "turns": [
+        {
+          "turnIndex": 0,
+          "promptTokens": 13800,
+          "outputTokens": 160,
+          "forwardPasses": 1,
+          "energyProxy": 13960,
+          "compiler": "orchestrator",
+          "assuranceProfile": "standard",
+          "ncpBenchArm": "ecan",
+          "ncpESlices": {
+            "sharedFloorPromptTokens": 12000,
+            "variableSliceActualTokens": 1800,
+            "variableSliceBaselineTokens": 2200,
+            "grossEpsilon": 0.03,
+            "variableSliceEpsilon": 0.18
+          }
+        },
+        {
+          "turnIndex": 7,
+          "promptTokens": 16800,
+          "outputTokens": 200,
+          "forwardPasses": 2,
+          "energyProxy": 34000,
+          "compiler": "orchestrator",
+          "assuranceProfile": "standard",
+          "ncpBenchArm": "ecan",
+          "ncpESlices": {
+            "sharedFloorPromptTokens": 24000,
+            "variableSliceActualTokens": 4800,
+            "variableSliceBaselineTokens": 26000,
+            "grossEpsilon": 0.56,
+            "variableSliceEpsilon": 0.82
+          }
+        }
+      ]
+    }
+  },
+  "sessionComparison": {
+    "meanPromptTokensA": 24500,
+    "meanPromptTokensEcan": 16000,
+    "grossEpsilonProxy": 0.35,
+    "variableSliceEpsilonProxy": 0.62,
+    "qualityParity": 1.0,
+    "claimLine": "ε_gross≈0.35 · ε_variable≈0.62 @ task success 1.0 (illustrative long-thread + tool-offload; short tabs remain near floor)"
+  },
+  "replication": {
+    "commands": [
+      "npm run eval:ncp",
+      "BB_NCP_BENCHMARK_MODE=1 npm run eval:ncp -- --live",
+      "See docs/manual-walkthrough-scenarios.md §1.5 (lab: chat prompt debug on, compact compiler off, hybrid offload)"
+    ],
+    "docs": [
+      "docs/ecan-mapping.md",
+      "docs/ncp-benchmark.md",
+      "docs/ecan-replication.md"
+    ]
   }
 }

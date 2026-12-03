@@ -11,6 +11,7 @@
 | `formatEcanEpisodicTurnInstruction()` | **OK** | “Turn memory” + `TURN_MEMORY_*` markers |
 | `ncp-prompt-projection` OWM block | **OK** | “Earlier turns in this conversation” |
 | `COMPANION_GLOBAL_BASE_PROMPT` / RAG / MCP blocks | **OK** | Product terms (RAG, MCP, Acquire) are user-facing app names |
+| `formatMcpToolsSystemBlock({ compact: true })` | **OK** | Short ECAN/OWM rules; full connector catalog only on companion counterfactual / non-OWM arms |
 | Turn memory orchestrator fallback | **Fixed** | Was “P4 blocked”, “OWM commit note” (replayed to model) |
 | Tool loop block message | **Fixed** | Was “Blocked by P4 assurance” |
 | Tool audit spawn message | **Fixed** | Plain “sub-agent spawn tools disabled” |

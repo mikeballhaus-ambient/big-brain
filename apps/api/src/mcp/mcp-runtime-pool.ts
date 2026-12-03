@@ -1,6 +1,28 @@
 import type { McpServerConfig } from "@big-brain/shared";
 import type { Env } from "../env.js";
 import { connectMcpClient, type ConnectedMcpServer } from "./connect-client.js";
+import { isMcpConnectionClosedError } from "./mcp-connection-errors.js";
+import { mcpLog, mcpLogFailure } from "./mcp-debug-log.js";
+import { materializeMcpServerConfigForRuntime } from "./materialize-mcp-config.js";
+
+const MCP_POOL_PING_MS = 8_000;
+
+async function pingMcpClient(connected: ConnectedMcpServer): Promise<void> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      connected.client.listTools(),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error("MCP pool ping timed out")),
+          MCP_POOL_PING_MS,
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
 
 type PoolEntry = {
   configKey: string;
@@ -31,11 +53,26 @@ class McpRuntimePool {
     config: McpServerConfig,
     env: Env,
   ): Promise<ConnectedMcpServer> {
+    config = materializeMcpServerConfigForRuntime(config, env);
     const key = connectionConfigKey(config);
     const existing = this.entries.get(config.id);
     if (existing && existing.configKey === key) {
-      existing.lastUsedAt = Date.now();
-      return { ...existing.connected, config };
+      try {
+        await pingMcpClient(existing.connected);
+        existing.lastUsedAt = Date.now();
+        return { ...existing.connected, config };
+      } catch (err) {
+        if (!isMcpConnectionClosedError(err)) {
+          mcpLogFailure("MCP pool ping failed", config, err);
+          throw err;
+        }
+        mcpLog("warn", "MCP pool evicting stale connection", {
+          serverId: config.id,
+          serverName: config.name,
+          reason: err instanceof Error ? err.message : String(err),
+        });
+        await this.evict(config.id);
+      }
     }
 
     if (existing) {

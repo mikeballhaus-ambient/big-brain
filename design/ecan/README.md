@@ -10,7 +10,7 @@
 |-------|---------|
 | **ECAN Framework Specification v1.1** | **Current** editor + export source (`ecan-framework-specification-v1.1.md`) |
 | **v1.0** | Historical Zenodo deposits; do not edit for new work |
-| `whitepaper.md` | Archived **internal** draft lineage (v0.x); not the version number for citations |
+| `whitepaper.md` | **Redirect stub** → v1.1 (legacy URL only) |
 
 Big Brain **v2.0** in the product roadmap is unrelated — that is *product* planning, not this spec’s version.
 
@@ -26,10 +26,10 @@ Big Brain **v2.0** in the product roadmap is unrelated — that is *product* pla
 | [zenodo-upload.md](zenodo-upload.md) | Archive | Publish to Zenodo (DOI) |
 | [zenodo-page-metadata.md](zenodo-page-metadata.md) | Archive | Notes / Other / description mapping |
 | [zenodo-versioning.md](zenodo-versioning.md) | Archive | Version labels & errata policy |
-| `zenodo-record.txt` | Archive | [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888) (concept; latest [v1.1](https://zenodo.org/records/24722824)) |
-| [**colleague-review.md**](colleague-review.md) | Peer review | Feedback packet |
+| `zenodo-record.txt` | Archive | [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888) (concept; latest [v1.1.3](https://zenodo.org/records/24724989)) |
+| [**colleague-review.md**](colleague-review.md) | Peer review | Feedback packet (maintainer) |
 | [executive-summary.md](executive-summary.md) | Optional | Short primer |
-| [whitepaper.md](whitepaper.md) | Archive | Internal draft v1.1 (superseded for publication) |
+| [whitepaper.md](whitepaper.md) | Legacy | Redirect to v1.1 |
 | [energy-quantification.md](energy-quantification.md), [owm-storage-options.md](owm-storage-options.md) | Supplements | Extended detail |
 
 ## Vocabulary

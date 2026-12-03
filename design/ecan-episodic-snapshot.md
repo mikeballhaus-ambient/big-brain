@@ -23,7 +23,8 @@ sequenceDiagram
 | Topic | Behavior |
 |-------|----------|
 | **When** | `BB_ECAN_REFERENCE=1` and tab has `ecanSessionId` |
-| **Author** | **In-band** model block (`model_hypothesis`). **Fallback:** full public assistant reply (up to 6k chars), not a second LLM. |
+| **Author** | **In-band** model block (`model_hypothesis`). **Fallback:** host **compact** orchestrator summary (~300–500 chars gist + tool/RAG lines), never full public reply in `episodicSnapshot`. Full reply kept on checkpoint as `assistantPublicText` for baseline math only. |
+| **Tool truth** | `toolNamesUsed` / successful MCP activity is **ground truth**. In-band episodic that claims tools when **none** ran is reconciled at commit and on OWM projection (`reconcileMemoryBodyWithToolNames`). |
 | **Engineer UI** | Assistant footer **Show episodic (OWM)** on `owmCommit.episodicSnapshotText`. |
 | **Format** | Model-facing markers `---TURN_MEMORY_START---` … `---TURN_MEMORY_END---` (plain-language sys prompt; legacy `---ECAN_EPISODIC---` still parsed) |
 | **Projection** | Prior `episodicSnapshot` bullets in OWM block |

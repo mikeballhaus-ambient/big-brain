@@ -51,6 +51,15 @@ const env = {
     process.env.BB_NCP_BENCHMARK_MODE ??
     composeEnv.BB_NCP_BENCHMARK_MODE ??
     "0",
+  BB_MCP_DEBUG: process.env.BB_MCP_DEBUG ?? "1",
+  BB_ECAN_CHAT_PROMPT_DEBUG:
+    process.env.BB_ECAN_CHAT_PROMPT_DEBUG ??
+    composeEnv.BB_ECAN_CHAT_PROMPT_DEBUG ??
+    "0",
+  BB_ECAN_TOOL_RESULT_OFFLOAD:
+    process.env.BB_ECAN_TOOL_RESULT_OFFLOAD ??
+    composeEnv.BB_ECAN_TOOL_RESULT_OFFLOAD ??
+    "hybrid",
 };
 
 await run("npm", ["run", "dev", "-w", "@big-brain/api"], env);

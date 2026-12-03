@@ -48,7 +48,10 @@ export async function registerSessionTodoRoutes(
       assuranceProfile: assuranceForTodoMutate(env),
     });
     if (!result.ok) {
-      return reply.status(400).send({ error: result.reason });
+      return reply.status(400).send({
+        error: result.reason,
+        ...(result.missingIds ? { missingIds: result.missingIds } : {}),
+      });
     }
     return {
       sessionId: params.data.sessionId,

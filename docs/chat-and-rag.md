@@ -16,7 +16,7 @@ After each assistant reply when retrieval was on, Chat shows **Excerpts from:** 
 
 ## Message assembly
 
-1. **System** — agent `systemPrompt` + conversational grounding rules (`companion-voice.ts`); weave excerpts, avoid robotic citations. Product **how-to** questions (acquire, ingest, PDF, datasets) should get a **numbered checklist** with UI paths, not prose-only answers.
+1. **System** — agent `systemPrompt` + voice block. When retrieval is **off** for the turn, the API also swaps default base/voice copy to **tools-only** wording (`omitRetrievalKnowledgeFromSystemPrompt`) and uses MCP rules without RAG references—no “retrieved knowledge”, “excerpts”, or dataset-retrieval instructions anywhere. **RAG-specific** tail (`Retrieval enabled…`, grounding rules, excerpt block, RAG+MCP coexistence) is added only when retrieval actually runs (**Use retrieval** on and at least one dataset in scope).
 2. **Context block** — formatted hits (dataset name, source filename/URL, section if present).
 3. **History** — last N turns (configurable window).
 4. **User** — current message.
@@ -44,6 +44,8 @@ Pattern aligns with [`rag-lora-expert-track/shared/rag_prompt.ts`](../../llm-pla
 When **Tools & MCP** has enabled stdio servers, chat sends `mcpServerIds` + `useTools` with each turn. The API connects, merges tool schemas, runs a capped agent loop against vLLM, and streams `tool_call_start` / `tool_call_done` before the final assistant text.
 
 Per-chat MCP toggles: **Tools for this chat** dropdown (IndexedDB per tab), same pattern as knowledge datasets.
+
+**Tool schemas:** the API sends MCP tools on the OpenAI **`tools`** field; vLLM’s chat template inlines them (`<tools>…</tools>`). The system prompt adds only **behavioral** MCP rules (and Session todos `sessionId` when applicable)—not a second copy of each tool’s description.
 
 ## LLM calls (embedded)
 

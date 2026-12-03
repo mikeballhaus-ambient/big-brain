@@ -10,8 +10,8 @@ A **companion app** where users **chat** with an agent and **configure** compoun
 
 | Role | Meaning |
 |------|---------|
-| **ECAN** | The approach and whitepaper — model-size-agnostic efficient agent stacks |
-| **Big Brain** | Proving ground — ship ECAN patterns in a real product and **document efficiency gains** (hypothesis ~30% planning average — [`../design/ecan/energy-quantification.md`](../design/ecan/energy-quantification.md)) |
+| **ECAN** | The approach and [framework specification](../design/ecan/ecan-framework-specification-v1.1.md) — model-size-agnostic efficient agent stacks |
+| **Big Brain** | Open reference app — ship ECAN patterns and **measure** prompt efficiency on real workloads ([`ncp-benchmark.md`](ncp-benchmark.md), walkthrough §1.6) |
 
 The shipped v1 companion (RAG, MCP, split embed) is the **foundation**. **Phase 1 ECAN reference** (P4 audit, OWM checkpoints, plane manifest) ships behind `BB_ECAN_REFERENCE`. Full **CCP compile pass** remains **v2.0-C** — [`plans/ecan-reference-implementation.md`](../plans/ecan-reference-implementation.md).
 
@@ -27,7 +27,7 @@ The shipped v1 companion (RAG, MCP, split embed) is the **foundation**. **Phase 
 | Persona | Need |
 |---------|------|
 | **Solo professional** | Index internal PDFs, policies, and a few reference URLs; ask questions daily |
-| **Builder (you)** | Prove full stack: Vue UI, ingest jobs, provider adapter, eval hooks for portfolio |
+| **Developer / operator** | Prove full stack: Vue UI, ingest jobs, local models, eval hooks |
 
 ## Capabilities by phase
 

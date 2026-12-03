@@ -6,7 +6,11 @@ import ToggleSwitch from "primevue/toggleswitch";
 import Button from "primevue/button";
 import Message from "primevue/message";
 import BbFieldHint from "@/components/BbFieldHint.vue";
-import type { EcanEffectiveConfig, EcanLabSettings, NcpBenchArm } from "@big-brain/shared";
+import type {
+  EcanEffectiveConfig,
+  EcanToolResultOffloadMode,
+  NcpBenchArm,
+} from "@big-brain/shared";
 import {
   fetchCompetenceCatalog,
   fetchEcanLab,
@@ -31,6 +35,8 @@ const local = ref({
   ncpBenchmarkMode: true,
   defaultNcpBenchArm: "ecan" as NcpBenchArm,
   chatApplyDefaultBenchArm: false,
+  chatPromptDebug: false,
+  toolResultOffload: "hybrid" as EcanToolResultOffloadMode,
   assuranceProgramTemplateId: undefined as string | undefined,
 });
 
@@ -45,6 +51,32 @@ const assuranceOptions = [
 const armOptions = (Object.keys(NCP_BENCH_ARM_LABELS) as NcpBenchArm[]).map(
   (id) => ({ label: NCP_BENCH_ARM_LABELS[id], value: id }),
 );
+
+const offloadOptions: Array<{
+  label: string;
+  value: EcanToolResultOffloadMode;
+}> = [
+  { label: "Hybrid (pointers — savings)", value: "hybrid" },
+  { label: "Pointer (always)", value: "pointer" },
+  { label: "Inline (no offload)", value: "inline" },
+];
+
+function applyEffectiveToLocal(
+  e: EcanEffectiveConfig,
+  assuranceProgramTemplateId?: string,
+) {
+  local.value = {
+    ecanReference: e.ecanReference,
+    compactCompiler: e.compactCompiler,
+    assuranceProfile: e.assuranceProfile,
+    ncpBenchmarkMode: e.ncpBenchmarkMode,
+    defaultNcpBenchArm: (e.defaultNcpBenchArm ?? "ecan") as NcpBenchArm,
+    chatApplyDefaultBenchArm: e.chatApplyDefaultBenchArm,
+    chatPromptDebug: e.chatPromptDebug,
+    toolResultOffload: e.toolResultOffload,
+    assuranceProgramTemplateId,
+  };
+}
 
 const emit = defineEmits<{ effective: [EcanEffectiveConfig] }>();
 
@@ -61,23 +93,16 @@ async function refresh() {
     }
     if (!data) {
       patchable.value = false;
-      error.value = "ECAN lab API unavailable (set BB_ECAN_LAB=1 on API).";
+      error.value = "ECAN lab is turned off on the server. Enable it in deployment settings, then refresh.";
       return;
     }
     patchable.value = true;
     effective.value = data.effective;
     emit("effective", data.effective);
-    const e = data.effective;
-    local.value = {
-      ecanReference: e.ecanReference,
-      compactCompiler: e.compactCompiler,
-      assuranceProfile: e.assuranceProfile,
-      ncpBenchmarkMode: e.ncpBenchmarkMode,
-      defaultNcpBenchArm: (e.defaultNcpBenchArm ?? "ecan") as NcpBenchArm,
-      chatApplyDefaultBenchArm: e.chatApplyDefaultBenchArm,
-      assuranceProgramTemplateId:
-        data.stored.assuranceProgramTemplateId ?? undefined,
-    };
+    applyEffectiveToLocal(
+      data.effective,
+      data.stored.assuranceProgramTemplateId ?? undefined,
+    );
   } catch (err) {
     error.value = err instanceof Error ? err.message : "Failed to load ECAN lab";
   } finally {
@@ -96,10 +121,16 @@ async function save() {
       ncpBenchmarkMode: local.value.ncpBenchmarkMode,
       defaultNcpBenchArm: local.value.defaultNcpBenchArm,
       chatApplyDefaultBenchArm: local.value.chatApplyDefaultBenchArm,
+      chatPromptDebug: local.value.chatPromptDebug,
+      toolResultOffload: local.value.toolResultOffload,
       assuranceProgramTemplateId: local.value.assuranceProgramTemplateId,
     });
     effective.value = data.effective;
     emit("effective", data.effective);
+    applyEffectiveToLocal(
+      data.effective,
+      data.stored.assuranceProgramTemplateId ?? undefined,
+    );
     success.value = "Lab overrides saved.";
   } catch (err) {
     error.value = err instanceof Error ? err.message : "Save failed";
@@ -117,17 +148,10 @@ async function resetOverrides() {
     const data = await resetEcanLab();
     effective.value = data.effective;
     emit("effective", data.effective);
-    const e = data.effective;
-    local.value = {
-      ecanReference: e.ecanReference,
-      compactCompiler: e.compactCompiler,
-      assuranceProfile: e.assuranceProfile,
-      ncpBenchmarkMode: e.ncpBenchmarkMode,
-      defaultNcpBenchArm: (e.defaultNcpBenchArm ?? "ecan") as NcpBenchArm,
-      chatApplyDefaultBenchArm: e.chatApplyDefaultBenchArm,
-      assuranceProgramTemplateId:
-        data.stored.assuranceProgramTemplateId ?? undefined,
-    };
+    applyEffectiveToLocal(
+      data.effective,
+      data.stored.assuranceProgramTemplateId ?? undefined,
+    );
     success.value = "Lab overrides cleared — using env defaults.";
   } catch (err) {
     error.value = err instanceof Error ? err.message : "Reset failed";
@@ -173,11 +197,36 @@ onMounted(refresh);
         <div class="flex items-start justify-between gap-4">
           <BbFieldHint
             label="P0 compact compiler"
-            hint="Runs the P0 CompetenceProgram compact compile pass before tools run—can shrink what goes into context at the cost of compile work. Only applies when ECAN reference is on."
+            hint="Extra P0 JSON compile pass before tools (adds a forward pass). Leave off for token-savings walks (§1.5). Only applies when ECAN reference is on."
           />
           <ToggleSwitch
             v-model="local.compactCompiler"
             class="shrink-0"
+            :disabled="!local.ecanReference"
+          />
+        </div>
+        <div class="flex items-start justify-between gap-4">
+          <BbFieldHint
+            label="Chat prompt debug"
+            hint="Writes ECAN vs baseline LLM request JSON under data/ecan-chat-prompt-debug/&lt;tabId&gt;/ each turn. No API restart. Turn off when finished and delete the folder."
+          />
+          <ToggleSwitch
+            v-model="local.chatPromptDebug"
+            class="shrink-0"
+            :disabled="!local.ecanReference"
+          />
+        </div>
+        <div>
+          <BbFieldHint
+            label="Tool result offload"
+            hint="Hybrid/pointer: large MCP results go to OWM ledger; the model sees a short pointer (needed for §1.5 tool-loop savings). Inline keeps full JSON in the LLM transcript."
+          />
+          <Select
+            v-model="local.toolResultOffload"
+            :options="offloadOptions"
+            option-label="label"
+            option-value="value"
+            class="mt-1 w-full"
             :disabled="!local.ecanReference"
           />
         </div>

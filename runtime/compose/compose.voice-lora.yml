@@ -29,3 +29,7 @@ services:
       - --enable-auto-tool-choice
       - --tool-call-parser
       - ${BB_VLLM_TOOL_CALL_PARSER:-hermes}
+      - --enable-log-requests
+    environment:
+      VLLM_LOGGING_LEVEL: ${BB_VLLM_LOGGING_LEVEL:-INFO}
+      VLLM_REQUEST_BODY_LOG_LEVEL: ${BB_VLLM_REQUEST_BODY_LOG_LEVEL:-DEBUG}

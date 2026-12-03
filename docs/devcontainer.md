@@ -30,7 +30,7 @@ Also recommended: **Docker** (view Compose services).
    - Command palette: `Dev Containers: Reopen in Container`
    - Or notification: “Reopen in Container” when `.devcontainer/` is detected
 
-4. Wait for image build + `postCreateCommand` (`npm install`, `scripts/install-uv.sh` for MCP Time).
+4. Wait for image build + `postCreateCommand` (`npm install`, `scripts/install-uv.sh` for Fetch MCP via `uvx`).
 
    Missing `uvx` on an older container: `npm run setup:uv`, then restart `npm run dev`.
 

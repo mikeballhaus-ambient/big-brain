@@ -5,18 +5,40 @@ import type {
 
 import { DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID } from "@big-brain/shared";
 
+/** Chat tab Knowledge + MCP toggles — same basis as host-derived program intent. */
+export type ProgramTemplateTabScope = {
+  useRag: boolean;
+  datasetIdsInScope: string[];
+  toolsActive: boolean;
+  mcpServerIdsInScope: string[];
+};
+
 export function selectProgramTemplateId(
   program: CompetenceProgram,
-  options?: { forcedTemplateId?: string },
+  options?: {
+    forcedTemplateId?: string;
+    tabScope?: ProgramTemplateTabScope;
+  },
 ): string {
   if (options?.forcedTemplateId) return options.forcedTemplateId;
-  if (program.tools.mcpServerIds.includes(DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID)) {
+  const delegationId = DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID;
+  const mcpIds = program.tools.mcpServerIds;
+  if (
+    mcpIds.length === 1 &&
+    mcpIds[0] === delegationId
+  ) {
     return "bb.program.delegate-parent.v1";
   }
-  const rag = program.retrieve.enabled;
-  const tools = program.tools.enabled && program.tools.mcpServerIds.length > 0;
-  if (rag && tools) return "bb.program.mixed-rag-tools.v1";
-  if (tools) return "bb.program.tool-task.v1";
+  const scope = options?.tabScope;
+  const ragAllowed = scope
+    ? scope.useRag && scope.datasetIdsInScope.length > 0
+    : program.retrieve.enabled;
+  const toolsAllowed = scope
+    ? scope.toolsActive && scope.mcpServerIdsInScope.length > 0
+    : program.tools.enabled && program.tools.mcpServerIds.length > 0;
+  if (ragAllowed && toolsAllowed) return "bb.program.mixed-rag-tools.v1";
+  if (toolsAllowed) return "bb.program.tool-task.v1";
+  if (ragAllowed) return "bb.program.answer-with-rag.v1";
   return "bb.program.answer-with-rag.v1";
 }
 

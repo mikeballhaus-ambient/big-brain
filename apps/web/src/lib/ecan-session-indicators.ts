@@ -66,6 +66,21 @@ export function priorManifestsForMessage(
   return out;
 }
 
+/** Assistant manifests from session start through this message (inclusive). */
+export function manifestsThroughMessage(
+  messages: StoredChatMessage[],
+  messageId: string,
+): PlaneManifest[] {
+  const out: PlaneManifest[] = [];
+  for (const m of messages) {
+    if (m.role === "assistant" && m.planeManifest) {
+      out.push(m.planeManifest);
+    }
+    if (m.id === messageId) break;
+  }
+  return out;
+}
+
 export function userMessageCountBefore(
   messages: StoredChatMessage[],
   messageId: string,

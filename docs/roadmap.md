@@ -21,6 +21,7 @@
 | **v2.0-A** | More example **domain knowledge** sample packs + seeding | [`../design/v2-sample-datasets.md`](../design/v2-sample-datasets.md) |
 | **v2.0-B** | More example **personalities (voices)** + seed / UI | [`../design/v2-personality-presets.md`](../design/v2-personality-presets.md) |
 | **v2.0-C** | **ECAN reference** — core stack shipped; **finish spec E2E (Phases A–E)** before publish; **last:** public repo + Zenodo URL | [`../plans/ecan-reference-implementation.md`](../plans/ecan-reference-implementation.md), [`../docs/ecan-mapping.md`](../docs/ecan-mapping.md), [`../design/ecan/ecan-framework-specification-v1.1.pdf`](../design/ecan/ecan-framework-specification-v1.1.pdf) |
+| **ECAN packages** | Extract → publish → **separate ECAN source repo** (Big Brain consumes `@ecan-framework/*`) | [`../plans/ecan-package-segregation.md`](../plans/ecan-package-segregation.md) |
 
 Finalize requirements in each stub, then replace this table with acceptance criteria and ship order.
 

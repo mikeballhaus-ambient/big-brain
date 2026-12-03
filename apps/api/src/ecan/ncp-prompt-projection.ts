@@ -1,8 +1,12 @@
 import type { ChatMessage, EcanAssuranceProfile } from "@big-brain/shared";
-import { buildOwmProjectionBlock } from "@big-brain/shared";
+import {
+  OWM_CURRENT_USER_DIVIDER,
+  buildOwmProjectionBlock,
+} from "@big-brain/shared";
 import type { PromptProjectionMode } from "./ncp-bench.js";
 import { listOwmCheckpoints } from "./owm-read.js";
 import { recordOwmRollupIfNew } from "./owm-rollup-store.js";
+import { loadNeuralMemoryHintsForProjection } from "./owm-projection-hints.js";
 
 export function formatOwmBlockForProfile(
   sessionId: string,
@@ -10,7 +14,13 @@ export function formatOwmBlockForProfile(
   limit = 64,
 ): string {
   const checkpoints = listOwmCheckpoints(sessionId, limit);
-  const built = buildOwmProjectionBlock(checkpoints, { assuranceProfile });
+  const neuralMemoryHints = loadNeuralMemoryHintsForProjection(sessionId);
+  const built = buildOwmProjectionBlock(checkpoints, {
+    assuranceProfile,
+    ...(neuralMemoryHints.todos || neuralMemoryHints.ledgerPointers
+      ? { neuralMemoryHints }
+      : {}),
+  });
   if (built.rollup) {
     recordOwmRollupIfNew(sessionId, built.rollup);
   }
@@ -47,9 +57,13 @@ export function projectMessagesForNcp(
     return messages;
   }
 
+  const block = formatOwmBlockForProfile(sessionId, assuranceProfile, 64).trim();
+  const userContent = block
+    ? `${block}${OWM_CURRENT_USER_DIVIDER}${lastUser}`
+    : lastUser;
   const owmUser: ChatMessage = {
     role: "user",
-    content: `${formatOwmBlockForProfile(sessionId, assuranceProfile)}\n\n---\nCurrent user message:\n${lastUser}`,
+    content: userContent,
   };
   return [...system, owmUser];
 }

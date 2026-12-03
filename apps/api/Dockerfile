@@ -7,8 +7,7 @@ COPY package.json package-lock.json* ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 
-RUN npm ci --workspace @big-brain/shared --workspace @big-brain/api --include-workspace-root 2>/dev/null \
-  || npm install --workspace @big-brain/shared --workspace @big-brain/api --include-workspace-root
+RUN npm install --workspace @big-brain/shared --workspace @big-brain/api --include-workspace-root
 
 COPY packages/shared packages/shared
 COPY apps/api apps/api
@@ -28,8 +27,7 @@ COPY package.json package-lock.json* ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 
-RUN npm ci --omit=dev --workspace @big-brain/shared --workspace @big-brain/api --include-workspace-root 2>/dev/null \
-  || npm install --omit=dev --workspace @big-brain/shared --workspace @big-brain/api --include-workspace-root
+RUN npm install --omit=dev --workspace @big-brain/shared --workspace @big-brain/api --include-workspace-root
 
 COPY --from=build /repo/packages/shared/dist packages/shared/dist
 COPY --from=build /repo/apps/api/dist apps/api/dist

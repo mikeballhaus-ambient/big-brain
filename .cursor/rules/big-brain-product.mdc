@@ -7,9 +7,8 @@ alwaysApply: true
 # Big Brain (workspace root = this repo)
 
 - New sessions: read `plans/cursor-session-handoff.md` then `plans/documentation-map.md` if needed.
-- Phase 0 complete; implement via `plans/phase-1-scaffold.md`.
-- This folder has **its own git**; parent `LLM_Workspace` does not track it.
-- No application code ahead of recorded design without updating `docs/` or `design/`.
+- v1 product is shipped; update `docs/` / `design/` when behavior changes.
 - Ingestion copilot: suggest → preview → **user approve** → embed.
 - URL fetch requires SSRF controls in `docs/security.md`.
 - **Dev Containers required** (Reopen in Container); Compose for runtime — `docs/devcontainer.md`, `docs/dev-environments.md`.
+- ECAN framework source of truth: `design/ecan/ecan-framework-specification-v1.1.md`.

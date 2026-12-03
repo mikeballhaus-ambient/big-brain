@@ -13,13 +13,13 @@ const router = createRouter({
       path: "/chat",
       name: "chat",
       component: () => import("@/views/ChatView.vue"),
-      meta: { title: "Chat" },
+      meta: { title: "Chat", keepAlive: true },
     },
     {
       path: "/chat/:sessionId",
       name: "chat-session",
       component: () => import("@/views/ChatView.vue"),
-      meta: { title: "Chat" },
+      meta: { title: "Chat", keepAlive: true },
     },
     {
       path: "/agent",

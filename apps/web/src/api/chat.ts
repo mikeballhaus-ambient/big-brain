@@ -1,9 +1,12 @@
 import type {
   ChatMessage,
+  ChatStreamErrorClass,
+  ChatStreamRiskCode,
   ChatStreamEvent,
   NcpBenchArm,
   RagHit,
 } from "@big-brain/shared";
+import { parseChatStreamErrorBody } from "@big-brain/shared";
 
 export type { ChatStreamEvent };
 
@@ -19,7 +22,12 @@ export async function streamChat(
     ecanSessionId?: string;
     ncpBenchArm?: NcpBenchArm;
   },
-): Promise<{ httpStatus: number | null; errorMessage?: string }> {
+): Promise<{
+  httpStatus: number | null;
+  errorMessage?: string;
+  errorClass?: ChatStreamErrorClass;
+  riskCode?: ChatStreamRiskCode;
+}> {
   const res = await fetch("/api/v1/chat/stream", {
     method: "POST",
     headers: {
@@ -40,14 +48,33 @@ export async function streamChat(
 
   if (!res.ok) {
     let message = `Chat failed (${res.status})`;
+    let errorClass: ChatStreamErrorClass = "operational_error";
+    let riskCode: ChatStreamRiskCode | undefined;
     try {
-      const err = (await res.json()) as { error?: string };
-      if (err.error) message = err.error;
+      const raw: unknown = await res.json();
+      const body = parseChatStreamErrorBody(raw);
+      if (body) {
+        message = body.error;
+        errorClass = body.errorClass;
+        riskCode = body.riskCode;
+      } else {
+        const legacy = raw as { error?: string; riskCode?: ChatStreamRiskCode };
+        if (legacy.error) message = legacy.error;
+        if (res.status === 423) {
+          errorClass = "supervisor_hold";
+          riskCode = legacy.riskCode;
+        }
+      }
     } catch {
       /* empty */
     }
-    onEvent({ type: "error", message });
-    return { httpStatus: res.status, errorMessage: message };
+    onEvent({
+      type: "error",
+      message,
+      errorClass,
+      riskCode,
+    });
+    return { httpStatus: res.status, errorMessage: message, errorClass, riskCode };
   }
 
   if (!res.body) {
