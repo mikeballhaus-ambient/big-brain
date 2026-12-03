@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # New version on existing Zenodo concept (upload PDF + zenodo .md, then publish).
-# Usage: ./zenodo-new-version.sh [1.0|1.1]   (default: 1.1)
+# Usage: ./zenodo-new-version.sh [1.0|1.1|1.2]   (default: 1.2)
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 
-VERSION="${1:-1.1}"
+VERSION="${1:-1.2}"
 PDF="$DIR/ecan-framework-specification-v${VERSION}.pdf"
 MD="$DIR/ecan-framework-specification-v${VERSION}-zenodo.md"
 PDF_KEY="ecan-framework-specification-v${VERSION}.pdf"

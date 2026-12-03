@@ -1,11 +1,11 @@
 {
   "framework": "ECAN",
-  "specVersion": "1.1",
-  "note": "Illustrative paired NCP report (arm a vs ecan) for replication docs — replace totals with live GET /api/v1/ecan/ncp/report after a scripted bench session. Token figures are char/4 proxies, not GPU joules.",
+  "specVersion": "1.2",
+  "note": "Reference paired NCP report shape (arm a vs ecan) cited in Framework Spec §7.4 Run C — replace totals with live GET /api/v1/ecan/ncp/report for a new battery. Token figures are char/4 proxies, not GPU joules.",
   "qualityFloor": {
     "taskSuccessMin": 0.95,
     "pairedRequirement": "Report ε only with task success ≥ floor (spec §7.2)",
-    "taskSuccessObserved": 1.0,
+    "taskSuccessObserved": 1,
     "battery": "eval:ncp unit + walkthrough §1.5 shape (long thread + hybrid tool offload)"
   },
   "epsilonDefinitions": {
@@ -96,7 +96,7 @@
     "meanPromptTokensEcan": 16000,
     "grossEpsilonProxy": 0.35,
     "variableSliceEpsilonProxy": 0.62,
-    "qualityParity": 1.0,
+    "qualityParity": 1,
     "claimLine": "ε_gross≈0.35 · ε_variable≈0.62 @ task success 1.0 (illustrative long-thread + tool-offload; short tabs remain near floor)"
   },
   "replication": {

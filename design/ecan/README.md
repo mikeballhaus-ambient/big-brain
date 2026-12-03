@@ -8,9 +8,9 @@
 
 | Label | Meaning |
 |-------|---------|
-| **ECAN Framework Specification v1.1** | **Current** editor + export source (`ecan-framework-specification-v1.1.md`) |
-| **v1.0** | Historical Zenodo deposits; do not edit for new work |
-| `whitepaper.md` | **Redirect stub** → v1.1 (legacy URL only) |
+| **ECAN Framework Specification v1.2** | **Current** editor + export source (`ecan-framework-specification-v1.2.md`) |
+| **v1.1** / **v1.0** | Historical Zenodo deposits; do not edit for new work |
+| `whitepaper.md` | **Redirect stub** → v1.2 (legacy URL only) |
 
 Big Brain **v2.0** in the product roadmap is unrelated — that is *product* planning, not this spec’s version.
 
@@ -18,15 +18,15 @@ Big Brain **v2.0** in the product roadmap is unrelated — that is *product* pla
 
 | File | Audience | Role |
 |------|----------|------|
-| [**ecan-framework-specification-v1.1.pdf**](ecan-framework-specification-v1.1.pdf) | **Share** | Canonical export — `./export-pdf.sh 1.1` |
-| [**ecan-framework-specification-v1.1.md**](ecan-framework-specification-v1.1.md) | Editors | **Primary source** (v1.1) |
-| `ecan-framework-specification-v1.0.*` | Archive | Frozen v1.0 lineage only |
+| [**ecan-framework-specification-v1.2.pdf**](ecan-framework-specification-v1.2.pdf) | **Share** | Canonical export — `./export-pdf.sh 1.2` |
+| [**ecan-framework-specification-v1.2.md**](ecan-framework-specification-v1.2.md) | Editors | **Primary source** (v1.2) |
+| `ecan-framework-specification-v1.1.*` / `v1.0.*` | Archive | Frozen prior lineages |
 | [inquiry-response-guardrails.md](inquiry-response-guardrails.md) | Outreach | Short replies on rogue agents / audit |
 | [LICENSE.md](LICENSE.md) | Legal | CC BY 4.0 |
 | [zenodo-upload.md](zenodo-upload.md) | Archive | Publish to Zenodo (DOI) |
 | [zenodo-page-metadata.md](zenodo-page-metadata.md) | Archive | Notes / Other / description mapping |
 | [zenodo-versioning.md](zenodo-versioning.md) | Archive | Version labels & errata policy |
-| `zenodo-record.txt` | Archive | [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888) (concept; latest [v1.1.3](https://zenodo.org/records/24724989)) |
+| `zenodo-record.txt` | Archive | [10.5281/zenodo.24703888](https://doi.org/10.5281/zenodo.24703888) (concept; latest published after v1.2 upload) |
 | [**colleague-review.md**](colleague-review.md) | Peer review | Feedback packet (maintainer) |
 | [executive-summary.md](executive-summary.md) | Optional | Short primer |
 | [whitepaper.md](whitepaper.md) | Legacy | Redirect to v1.1 |

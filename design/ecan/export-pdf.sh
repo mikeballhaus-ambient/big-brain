@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Export ecan-framework-specification-v*.md → PDF (pandoc + xelatex + mermaid figures)
-# Usage: ./export-pdf.sh [1.0|1.1]   (default: 1.0)
+# Usage: ./export-pdf.sh [1.0|1.1|1.2]   (default: 1.0)
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"

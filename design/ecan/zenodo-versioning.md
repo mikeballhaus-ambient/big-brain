@@ -12,6 +12,7 @@ Zenodo shows **every “New version”** on the concept record. Ours:
 | 4 | Framework spec **1.1** | `1.1` | **1.1** |
 | 5 | **1.1** md erratum (plain math) | `1.1.1` | **1.1.1** |
 | 6 | **1.1** md erratum (figures: PNGs + download links) | `1.1.3` | **1.1.3** |
+| 7 | Framework spec **1.2** (reference NCP-E results) | `1.2` | **1.2** |
 
 v2/v3 were **file corrections**, not new specifications. We did not bump `metadata.version` then, so Zenodo may label them **v2** / **v3** in the sidebar instead of **1.0.1** / **1.0.2**. That reads as unprofessional but is **cosmetic**—each snapshot is still a valid DOI.
 
