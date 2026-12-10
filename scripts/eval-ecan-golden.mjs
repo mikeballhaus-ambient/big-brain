@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { loadEnv } from "../apps/api/src/env.ts";
 import { getDb, initDb } from "../apps/api/src/db/init.ts";
 import { configureEcanSqlite } from "@ecan-framework/node";
-import { auditToolCall } from "../apps/api/src/ecan/p4-audit.ts";
+import { auditBbOpenAiToolCall } from "../apps/api/src/ecan/bb-ecan-bridge.ts";
 import { auditMcpToolArguments } from "../apps/api/src/ecan/mcp-tool-arg-audit.ts";
 import {
   McpToolArgPolicySchema,
@@ -90,7 +90,12 @@ for (const row of golden) {
     continue;
   }
   if (row.toolName !== undefined) {
-    const result = auditToolCall(row.toolName, row.routeKnown, "standard");
+    const result = auditBbOpenAiToolCall(
+      env,
+      row.toolName,
+      row.routeKnown,
+      "standard",
+    );
     const pass = result.ok === row.expectAllow;
     if (!pass) failed += 1;
     console.log(

@@ -23,7 +23,7 @@
 | **P1** | Semantic — approved facts | Chroma per dataset; [`retrieveRagHits`](../apps/api/src/rag/retrieve.ts) |
 | **P2** | Procedural — environment | MCP tool loop [`chat-tool-loop.ts`](../apps/api/src/mcp/chat-tool-loop.ts) |
 | **P3** | Episodic — OWM | SQLite `owm_checkpoints` via [`owm-store.ts`](../apps/api/src/ecan/owm-store.ts) |
-| **P4** | Assurance — audit, policy | [`p4-audit.ts`](../apps/api/src/ecan/p4-audit.ts) before P2; OWM pre-commit in [`owm-commit-audit.ts`](../apps/api/src/ecan/owm-commit-audit.ts) |
+| **P4** | Assurance — audit, policy | `auditHostToolInvocation` via [`bb-ecan-bridge.ts`](../apps/api/src/ecan/bb-ecan-bridge.ts) (peer to THE-LAB reference host); presets/helpers in [`p4-audit.ts`](../apps/api/src/ecan/p4-audit.ts); OWM pre-commit in [`owm-commit-audit.ts`](../apps/api/src/ecan/owm-commit-audit.ts) |
 
 ## CCP per chat turn (current)
 

@@ -6,15 +6,11 @@ import type {
 } from "@big-brain/shared";
 import {
   auditRagDatasetIds,
-  auditToolCall,
   ecanAssurancePolicy,
   ecanAssuranceProfile,
   isEcanReferenceEnabled,
 } from "./p4-audit.js";
-import {
-  auditMcpToolArguments,
-  getEffectiveMcpToolArgPolicy,
-} from "./mcp-tool-arg-audit.js";
+import { auditBbToolInvocation } from "./bb-ecan-bridge.js";
 import {
   buildNcpETurnSummary,
   buildPlaneManifest,
@@ -257,30 +253,18 @@ export type ToolAuditInput = {
 export function makeToolAuditCallback(env: Env) {
   if (!isEcanReferenceEnabled(env)) return undefined;
   const assurancePolicy = ecanAssurancePolicy(env);
-  const argPolicy = getEffectiveMcpToolArgPolicy(env);
   return (input: ToolAuditInput) => {
-    const result = auditToolCall(
-      input.openAiToolName,
-      input.routeKnown,
+    const verdict = auditBbToolInvocation({
+      env,
+      openAiToolName: input.openAiToolName,
+      routeKnown: input.routeKnown,
+      mcpServerId: input.mcpServerId,
+      mcpToolName: input.mcpToolName,
+      args: input.arguments,
       assurancePolicy,
-    );
-    if (!result.ok) {
-      return { allow: false, reason: result.reason };
-    }
-    if (
-      argPolicy?.enabled &&
-      input.routeKnown &&
-      input.mcpServerId &&
-      input.mcpToolName
-    ) {
-      const argAudit = auditMcpToolArguments(argPolicy, {
-        mcpServerId: input.mcpServerId,
-        mcpToolName: input.mcpToolName,
-        arguments: input.arguments ?? {},
-      });
-      if (!argAudit.ok) {
-        return { allow: false, reason: argAudit.reason };
-      }
+    });
+    if (!verdict.ok) {
+      return { allow: false, reason: verdict.reason };
     }
     return { allow: true };
   };
