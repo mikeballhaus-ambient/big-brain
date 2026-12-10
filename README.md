@@ -26,6 +26,15 @@ Big Brain is a **first-class open reference application** for **[ECAN](https://g
 
 Prod-like smoke: `npm run docker:up` → **http://localhost:4100**
 
+### Chat, todos, ECAN reference
+
+| Area | What shipped |
+|------|----------------|
+| **Chat tabs** | Multi-tab chat; URL is `/chat/:sessionId`. Nav **Chat** reopens the last tab (not bare `/chat`). |
+| **Session todos** | Companion checklist in API SQLite (`companion_session_todos`); **Session todos** MCP + in-chat card on every tab (works with ECAN on or off). [`design/session-todos.md`](design/session-todos.md) |
+| **ECAN runtime** | Framework from npm (`@ecan-framework/core`, `@ecan-framework/node`); tool **digests** + hybrid offload, OWM projection, delegation child scopes. [`docs/ecan-mapping.md`](docs/ecan-mapping.md) |
+| **ECAN lab** | `/ecan/configure` — benchmark arms, offload profile, **Chat prompt debug** (ECAN vs baseline payloads). [`docs/local-ecan-testing.md`](docs/local-ecan-testing.md) |
+
 ## Verification checklist (manual)
 
 | Step | Command / UI |
@@ -34,18 +43,20 @@ Prod-like smoke: `npm run docker:up` → **http://localhost:4100**
 | Runtime | Settings → **Runtime** → **Verify manifest**; Start/Stop LLM |
 | Grow | `/grow` → Acquire (file/URL) → Ingest (suggest → preview → approve) |
 | Attach | Ingest auto-attaches, or **Agent** / dataset detail |
-| RAG chat | `/chat` → ask about ingested content → **Sources** panel |
+| RAG chat | `/chat` → pick tab → ask about ingested content → **Knowledge** / **Sources** |
+| Session todos | **Tools & MCP** → add **Session todos** → Chat **Session todos** (expand row for `detail`) |
 | Jobs | Dataset detail → **Ingest jobs** (retry on failure) |
 | Mock knowledge | [`fixtures/knowledge/`](fixtures/knowledge/README.md) — `npm run fixtures:http` + `npm run seed:fixtures` |
 | SSRF tests | `npm run test:ssrf` |
 | RAG eval | `npm run eval:rag` (after attach + ingest) |
+| ECAN lab | `/ecan/configure` — enable **Chat prompt debug**, run a chat turn, inspect chip / debug panel |
 | ECAN reference | [`docs/ecan-replication.md`](docs/ecan-replication.md) — `npm run eval:ecan`, `eval:ncp` |
 
 ### Data & volumes
 
 | Path / volume | Purpose |
 |---------------|---------|
-| `data/db/` | SQLite (datasets, sources, jobs) |
+| `data/db/` | SQLite (datasets, sources, jobs, `companion_session_todos`, ECAN/NCP tables when enabled) |
 | `data/blobs/` | Extract artifacts |
 | `data/companion.json` | One-time seed for SQLite `companion_profile` (agent prompt, datasets, MCP defaults) |
 | Docker `bb-hf-cache` | HF weights for vLLM (not bind-mount under `/workspaces/…` in dev) |
