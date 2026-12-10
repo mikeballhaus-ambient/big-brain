@@ -62,7 +62,8 @@ Do not dump full RAG chunk text in the inspector by default—show **ids, counts
 
 | Surface | Purpose |
 |---------|---------|
-| **Chat** — “Cognition offload” on assistant bubble | Per-turn trace for the turn you just ran |
+| **Chat** — “Cognition offload” on assistant bubble | Per-turn trace for the turn you just ran (when **Chat prompt debug** is off) |
+| **Chat** — “Show prompt dump” / “Show OWM projection” | When lab **Chat prompt debug** is on — actual LLM request dump and projected OWM user block (void RunView parity) |
 | **ECAN lab → Sessions** | Checkpoint timeline (exists); add todo/ledger columns when stored |
 | **ECAN lab → Turn trace** (new) | Pick session + turn index → full trace JSON |
 | **ECAN lab → Catalog** | Signed **tool** competences only; link to doc for program/dataset signing |

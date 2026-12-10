@@ -22,6 +22,7 @@ import ChatMcpToolsAccordion from "@/components/ChatMcpToolsAccordion.vue";
 import ChatToolActivity from "@/components/ChatToolActivity.vue";
 import ChatCognitionOffload from "@/components/ChatCognitionOffload.vue";
 import ChatEpisodicToggle from "@/components/ChatEpisodicToggle.vue";
+import ChatPromptDebugPanel from "@/components/ChatPromptDebugPanel.vue";
 import ChatEcanIndicatorChips from "@/components/ChatEcanIndicatorChips.vue";
 import { fetchMcpServers } from "@/api/mcp-servers";
 import ChatSessionTabs from "@/components/ChatSessionTabs.vue";
@@ -61,6 +62,8 @@ import {
   getSession,
   refreshSessionList,
   resolveDefaultSessionId,
+  resolveChatRouteSessionId,
+  rememberActiveChatSessionId,
   enqueueSessionRagSettings,
   flushSessionRagSettings,
   flushSessionWrites,
@@ -94,6 +97,7 @@ type UiMessage = ChatMessage & {
   /** Live tool rows while the agent loop is running. */
   liveToolActivity?: ChatToolActivityItem[];
   planeManifest?: PlaneManifest;
+  promptDebug?: { turnId: string; virtualPath: string };
   episodicSnapshotText?: string;
   episodicInBand?: boolean;
   /** Reloaded stub when a stream never completed (e.g. page refresh during MCP). */
@@ -447,7 +451,7 @@ function mergeActiveStreamIntoUi(sessionId: string) {
 async function bootstrapRoute() {
   await refreshSessionList();
   if (!activeSessionId.value) {
-    const id = await resolveDefaultSessionId();
+    const id = await resolveChatRouteSessionId();
     await router.replace({ name: "chat-session", params: { sessionId: id } });
   }
   if (activeSessionId.value) {
@@ -639,6 +643,12 @@ async function send(
               event.planeManifest,
               episodicSplit,
             );
+            if (
+              event.promptDebug &&
+              typeof event.promptDebug.turnId === "string"
+            ) {
+              row.promptDebug = event.promptDebug;
+            }
             row.streaming = false;
             row.replyInterrupted = false;
             const fromDone =
@@ -910,6 +920,9 @@ onUnmounted(() => {
 onActivated(() => {
   void refreshSessionList();
   todoRefreshToken.value += 1;
+  if (!activeSessionId.value) {
+    void bootstrapRoute();
+  }
 });
 
 watch(
@@ -936,7 +949,14 @@ watch(
 );
 
 watch(activeSessionId, async (sessionId, previous) => {
-  if (!sessionId || sessionId === previous) return;
+  if (!sessionId) {
+    if (route.name === "chat" || route.name === "chat-session") {
+      await bootstrapRoute();
+    }
+    return;
+  }
+  rememberActiveChatSessionId(sessionId);
+  if (sessionId === previous) return;
   streamAbort.value?.abort();
   streamAbort.value = null;
   sending.value = false;
@@ -1095,8 +1115,19 @@ watch(activeSessionId, async (sessionId, previous) => {
             v-if="msg.role === 'assistant' && (msg.toolActivity?.length || msg.liveToolActivity?.length)"
             :activity="msg.liveToolActivity ?? msg.toolActivity ?? []"
           />
+          <ChatPromptDebugPanel
+            v-if="
+              msg.role === 'assistant' &&
+              !msg.streaming &&
+              ecanEffective?.chatPromptDebug &&
+              msg.promptDebug &&
+              activeSessionId
+            "
+            :session-id="activeSessionId"
+            :turn-id="msg.promptDebug.turnId"
+          />
           <ChatCognitionOffload
-            v-if="msg.role === 'assistant' && msg.planeManifest && !msg.streaming"
+            v-else-if="msg.role === 'assistant' && msg.planeManifest && !msg.streaming"
             :manifest="msg.planeManifest"
           />
           <ChatEpisodicToggle

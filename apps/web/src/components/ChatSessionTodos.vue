@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import { faChevronDown, faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import type { OwmTodo } from "@big-brain/shared";
 import { fetchSessionTodos } from "@/api/session-todos";
 
@@ -34,6 +34,31 @@ const summaryLabel = computed(() => {
 
 const canOverlay = computed(() => !!props.overlayTo);
 
+/** Optional body text on todos (API field `detail`; MCP todo_add uses the same name). */
+function todoDetail(t: OwmTodo): string | undefined {
+  const d = t.detail?.trim();
+  return d || undefined;
+}
+
+const expandedTodoIds = ref<Set<string>>(new Set());
+
+function isTodoExpanded(id: string): boolean {
+  return expandedTodoIds.value.has(id);
+}
+
+function toggleTodoExpanded(t: OwmTodo) {
+  const detail = todoDetail(t);
+  if (!detail) return;
+  const next = new Set(expandedTodoIds.value);
+  if (next.has(t.id)) next.delete(t.id);
+  else next.add(t.id);
+  expandedTodoIds.value = next;
+}
+
+function clearExpandedTodos() {
+  expandedTodoIds.value = new Set();
+}
+
 const dropdownStyle = computed(() => ({
   top: `${dropdownPos.value.top}px`,
   left: `${dropdownPos.value.left}px`,
@@ -43,6 +68,7 @@ const dropdownStyle = computed(() => ({
 async function load() {
   if (!props.sessionId.trim()) {
     todos.value = [];
+    clearExpandedTodos();
     return;
   }
   loading.value = true;
@@ -59,6 +85,13 @@ async function load() {
 }
 
 watch(
+  () => props.sessionId,
+  () => {
+    clearExpandedTodos();
+  },
+);
+
+watch(
   () => [props.sessionId, props.refreshToken] as const,
   () => {
     void load();
@@ -71,6 +104,7 @@ onMounted(() => {
 
 function close() {
   open.value = false;
+  clearExpandedTodos();
 }
 
 function toggleOpen() {
@@ -176,7 +210,36 @@ onUnmounted(() => {
                 >
                   {{ t.status === "in_progress" ? "active" : "open" }}
                 </span>
-                <span class="min-w-0 flex-1 text-color">{{ t.title }}</span>
+                <button
+                  type="button"
+                  class="min-w-0 flex-1 rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                  :class="
+                    todoDetail(t)
+                      ? 'cursor-pointer hover:bg-surface-100/80 dark:hover:bg-surface-700/50'
+                      : 'cursor-default'
+                  "
+                  :aria-expanded="todoDetail(t) ? isTodoExpanded(t.id) : undefined"
+                  @click="toggleTodoExpanded(t)"
+                >
+                  <span class="flex items-start gap-1.5">
+                    <FaIcon
+                      v-if="todoDetail(t)"
+                      :icon="faChevronRight"
+                      class="mt-1 h-2.5 w-2.5 shrink-0 text-muted-color transition-transform duration-150"
+                      :class="{ 'rotate-90': isTodoExpanded(t.id) }"
+                      aria-hidden="true"
+                    />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-color">{{ t.title }}</span>
+                      <span
+                        v-if="todoDetail(t) && isTodoExpanded(t.id)"
+                        class="mt-0.5 block whitespace-pre-wrap text-xs text-muted-color"
+                      >
+                        {{ todoDetail(t) }}
+                      </span>
+                    </span>
+                  </span>
+                </button>
               </li>
             </ul>
             <p v-else class="m-0 text-sm text-muted-color">

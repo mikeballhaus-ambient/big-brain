@@ -13,6 +13,25 @@ import {
 
 const sessions = ref<ChatSessionRecord[]>([]);
 
+/** Last tab the user had open — used when nav links to bare `/chat`. */
+let lastActiveChatSessionId: string | null = null;
+
+export function rememberActiveChatSessionId(id: string): void {
+  lastActiveChatSessionId = id;
+}
+
+/** Session id for Chat nav / `/chat` redirect (last tab if still in Dexie, else most recent). */
+export async function resolveChatRouteSessionId(): Promise<string> {
+  await refreshSessionList();
+  if (
+    lastActiveChatSessionId &&
+    sessions.value.some((s) => s.id === lastActiveChatSessionId)
+  ) {
+    return lastActiveChatSessionId;
+  }
+  return resolveDefaultSessionId();
+}
+
 /** Serialize Dexie session mutations (messages vs scopes) to avoid stale read-modify-write overwrites. */
 let sessionWriteChain: Promise<void> = Promise.resolve();
 
@@ -135,6 +154,7 @@ export async function resolveDefaultSessionId(): Promise<string> {
   await refreshSessionList();
   if (sessions.value[0]) return sessions.value[0].id;
   const created = await createSession();
+  rememberActiveChatSessionId(created.id);
   return created.id;
 }
 
@@ -209,6 +229,8 @@ export function useChatSessionStore() {
     deleteSession,
     getSession,
     resolveDefaultSessionId,
+    resolveChatRouteSessionId,
+    rememberActiveChatSessionId,
     saveSessionMessages,
     enqueueSessionRagSettings,
     flushSessionRagSettings,

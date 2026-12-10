@@ -1,10 +1,9 @@
 import {
   type EcanCompetenceCatalog,
-  type EcanAssuranceProfile,
   type CompetenceProgramTemplate,
 } from "@big-brain/shared";
 import type { Env } from "../env.js";
-import { isEcanReferenceEnabled } from "./p4-audit.js";
+import { isEcanReferenceEnabled, isHighAssuranceEffective } from "./p4-audit.js";
 import {
   expectedDatasetSignature,
   expectedMcpSignature,
@@ -115,11 +114,11 @@ export function getProgramTemplateById(
 export function filterMcpServersByAssurance(
   env: Env,
   serverIds: string[],
-  profile: EcanAssuranceProfile,
+  _profile?: string,
 ): { allowed: string[]; rejected: string[] } {
   if (
     !isEcanReferenceEnabled(env) ||
-    profile !== "high-assurance" ||
+    !isHighAssuranceEffective(env) ||
     serverIds.length === 0
   ) {
     return { allowed: serverIds, rejected: [] };

@@ -3,61 +3,67 @@ import type {
   OwmLedgerToolPointerHint,
   OwmTodoHintLine,
 } from "@big-brain/shared";
-import { listOwmLedgerEvents } from "./owm-ledger-store.js";
-import { listOwmTodos } from "./owm-todo-store.js";
-import { peekNextOwmTurnIndex } from "./owm-store.js";
+import { listOwmToolPointerHints } from "@ecan-framework/node";
+import { resolveBbOwmContext } from "./bb-owm-session-scope.js";
+import { listBbToolPointers } from "./tool-pointer-ring.js";
+import {
+  ensureHostPartitionMigrated,
+  listHostTodos,
+} from "../session-todos/host-todo-store.js";
 
-const LEDGER_POINTER_LIMIT = 8;
-
-function parseToolExecutionPayload(
-  payloadJson: string,
-): { toolName: string; ok: boolean; byteLen?: number } | null {
-  try {
-    const p = JSON.parse(payloadJson) as {
-      toolName?: string;
-      ok?: boolean;
-      byteLen?: number;
-    };
-    if (!p.toolName) return null;
-    return {
-      toolName: p.toolName,
-      ok: p.ok !== false,
-      byteLen: typeof p.byteLen === "number" ? p.byteLen : undefined,
-    };
-  } catch {
-    return null;
-  }
+function filterPointersForAgent(
+  pointers: OwmLedgerToolPointerHint[],
+  agentScope: string,
+): OwmLedgerToolPointerHint[] {
+  return pointers.filter(
+    (p) => !p.agentId || p.agentId === agentScope,
+  );
 }
 
+/**
+ * Neural memory hints for OWM projection — host todos + lifetime ledger digests.
+ * Pass chat tab session id; resolves to (owmSessionId, agentScope).
+ */
 export function loadNeuralMemoryHintsForProjection(
-  sessionId: string,
+  chatTabSessionId: string,
 ): BuildNeuralMemoryHintsInput {
-  const todos: OwmTodoHintLine[] = listOwmTodos(sessionId).map((t) => ({
+  const ctx = resolveBbOwmContext(chatTabSessionId);
+  ensureHostPartitionMigrated(ctx.owmSessionId, ctx.agentScope);
+
+  const todos: OwmTodoHintLine[] = listHostTodos(
+    ctx.owmSessionId,
+    ctx.agentScope,
+  ).map((t) => ({
     id: t.id,
     status: t.status,
     title: t.title,
   }));
 
-  const currentTurn = peekNextOwmTurnIndex(sessionId);
-  const ledgerPointers: OwmLedgerToolPointerHint[] = [];
-  const ledger = listOwmLedgerEvents(sessionId, 120);
-  for (const ev of ledger) {
-    if (ev.eventType !== "tool_execution") continue;
-    if (ev.turnIndex >= currentTurn) continue;
-    const parsed = parseToolExecutionPayload(ev.payloadJson);
-    if (!parsed) continue;
-    ledgerPointers.push({
-      ledgerEventId: ev.id,
-      turnIndex: ev.turnIndex,
-      toolName: parsed.toolName,
-      ok: parsed.ok,
-      byteLen: parsed.byteLen,
-    });
-    if (ledgerPointers.length >= LEDGER_POINTER_LIMIT) break;
+  let ledgerPointers: OwmLedgerToolPointerHint[] = filterPointersForAgent(
+    listBbToolPointers(ctx.owmSessionId),
+    ctx.agentScope,
+  );
+
+  if (ledgerPointers.length === 0) {
+    try {
+      ledgerPointers = filterPointersForAgent(
+        listOwmToolPointerHints(ctx.owmSessionId, {
+          limit: 10_000,
+          eventTypes: ["tool_result", "tool_execution", "void_tool_result"],
+          agentScope: ctx.agentScope,
+        }),
+        ctx.agentScope,
+      );
+    } catch {
+      ledgerPointers = [];
+    }
   }
 
   return {
     todos: todos.length ? todos : undefined,
-    ledgerPointers: ledgerPointers.length ? ledgerPointers.reverse() : undefined,
+    ledgerPointers: ledgerPointers.length ? ledgerPointers : undefined,
+    todoToolName: "todo_list",
+    recallToolName: "memory_ledger_get",
+    hostPrefix: "[Companion]",
   };
 }

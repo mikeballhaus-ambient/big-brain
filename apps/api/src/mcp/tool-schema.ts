@@ -4,6 +4,7 @@ import type { ConnectedMcpServer } from "./mcp-chat-session.js";
 import { MCP_TOOL_DESCRIPTION_MAX_CHARS } from "./constants.js";
 import { McpServerToolError } from "./mcp-connection-errors.js";
 import { mcpLogFailure } from "./mcp-debug-log.js";
+import { registerMcpToolsWithBbEcan } from "../ecan/bb-ecan-runtime.js";
 
 export type OpenAiToolDefinition = {
   type: "function";
@@ -116,6 +117,9 @@ export async function buildOpenAiToolsFromServers(
       });
     }
   }
+
+  // Expand digests then register every MCP tool name with ECAN ToolRegistry.
+  registerMcpToolsWithBbEcan([...routes.values()].map((r) => r.toolName));
 
   return { tools, routes };
 }

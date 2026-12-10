@@ -55,7 +55,9 @@ Full text and long preview live only in **`owm_ledger_events`**.
 | `stateful` | First-party session state (todos, ledger meta, delegation ids) | Pointer + **`digest`** with the next-hop keys (e.g. **full todo UUIDs**) |
 | `inline` | Reserved (lab `toolResultOffload=inline` skips pointers) | Full body |
 
-`packages/ecan-core/src/tool-result-compact.ts` (`@ecan-framework/core`) owns classification + digest builders. Digests are capped (~2.4k chars). Models should mutate todos with **`digest.todos[].id`** (or OWM neural hints / `todo_list`); truncated 8-char prefixes are rejected (fail-closed mutate).
+**v1.4 host ToolRegistry:** Big Brain registers every MCP tool with `buildDigest` + `digestSummary` ([`apps/api/src/ecan/tool-digests/`](../apps/api/src/ecan/tool-digests/), [`bb-ecan-runtime.ts`](../apps/api/src/ecan/bb-ecan-runtime.ts)). Offload uses `@ecan-framework/node` **`renderAndLedgerToolResult`** (ledger payload includes `digest` + `digestSummary`; pointer `actionHint` = summary). Lifetime pointer hints live in a process **tool pointer ring** for OWM Neural memory (not a last-8 window).
+
+Models should mutate todos with **`digest.todos[].id`** (or Neural host checklist / `todo_list`); truncated 8-char prefixes are rejected (fail-closed mutate).
 
 ### Modes (`BB_ECAN_TOOL_RESULT_OFFLOAD` or lab `toolResultOffload`)
 
@@ -92,15 +94,15 @@ So multi-round todo turns show ECAN &lt; baseline when pointers win; OWM vs hist
 - Full tool output remains in **host ledger** for audit/export even when the model only sees a pointer.
 - HA: recall endpoints session-scoped; no cross-session reads.
 
-### OWM projection hints (v1.1)
+### OWM projection hints (v1.4)
 
-On each turn with `promptProjection=owm`, the API prepends a **Neural memory** section (todos + `tool_execution` `owmLedgerId` previews) so the model knows ledger state without re-inlining JSON. Checkpoints store optional `neuralMemoryPointers` for the turn. See `packages/ecan-core/src/owm-neural-memory-hints.ts`.
+On each turn with `promptProjection=owm`, the API builds a Neural memory block from **host** session todos + lifetime ledger pointers with **`digestSummary`**. Uses `projectMessagesForOwm` (`agentInteractionType: chat`). See `@ecan-framework/core` (`owm-neural-memory-hints`) and [`owm-projection-hints.ts`](../apps/api/src/ecan/owm-projection-hints.ts).
 
 ### Assistant `tool_calls` offload (v1.2)
 
 After tools in a batch finish, each prior assistant `function.arguments` string is stored in `owm_ledger_events` (`eventType: tool_call_request`) and replaced with a compact JSON pointer (`owmLedgerId`, `recallTool`, `actionHint`). Tool `id` and OpenAI function **name** are unchanged so `role: tool` pairing stays valid. Counterfactual / hypothetical transcripts still use full inline arguments for chip baseline.
 
-`actionHint` is built per tool (e.g. `read path/foo.ts`, `wrote path (N lines)`, todo verbs) via `packages/ecan-core/src/tool-action-hint.ts`.
+`actionHint` is built per tool (e.g. `read path/foo.ts`, `wrote path (N lines)`, todo verbs) via `@ecan-framework/core` (`tool-action-hint`).
 
 ### Non-goals
 - Client/Dexie replay of tool transcript

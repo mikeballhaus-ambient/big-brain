@@ -48,6 +48,27 @@ export async function fetchEcanEffective(): Promise<EcanEffectiveConfig | null> 
   return res.json() as Promise<EcanEffectiveConfig>;
 }
 
+export type ChatPromptDebugResponse = {
+  text: string;
+  truncated?: boolean;
+  owmSection?: string;
+  projectedUserMessages?: string[];
+};
+
+export async function fetchChatPromptDebug(
+  sessionId: string,
+  turnId: string,
+): Promise<ChatPromptDebugResponse> {
+  const res = await fetch(
+    `/api/v1/ecan/sessions/${encodeURIComponent(sessionId)}/prompt-debug/${encodeURIComponent(turnId)}`,
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`prompt-debug ${res.status}: ${text.slice(0, 200)}`);
+  }
+  return res.json() as Promise<ChatPromptDebugResponse>;
+}
+
 export const NCP_BENCH_ARM_LABELS: Record<NcpBenchArm, string> = {
   a: "Arm A — ECAN off (baseline)",
   b: "Arm B — orchestrator + OWM",

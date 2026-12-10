@@ -1,20 +1,28 @@
-import type { ChatMessage, EcanAssuranceProfile } from "@big-brain/shared";
+import type { ChatMessage } from "@big-brain/shared";
 import {
   OWM_CURRENT_USER_DIVIDER,
+  buildChecklistPrimacyLead,
   buildOwmProjectionBlock,
+  projectMessagesForOwm,
 } from "@big-brain/shared";
 import type { PromptProjectionMode } from "./ncp-bench.js";
 import { listOwmCheckpoints } from "./owm-read.js";
 import { recordOwmRollupIfNew } from "./owm-rollup-store.js";
 import { loadNeuralMemoryHintsForProjection } from "./owm-projection-hints.js";
+import { resolveBbOwmContext } from "./bb-owm-session-scope.js";
 
 export function formatOwmBlockForProfile(
-  sessionId: string,
-  assuranceProfile: EcanAssuranceProfile,
+  chatTabSessionId: string,
+  assuranceProfile: string,
   limit = 64,
 ): string {
-  const checkpoints = listOwmCheckpoints(sessionId, limit);
-  const neuralMemoryHints = loadNeuralMemoryHintsForProjection(sessionId);
+  const ctx = resolveBbOwmContext(chatTabSessionId);
+  const checkpoints = listOwmCheckpoints(
+    ctx.owmSessionId,
+    limit,
+    ctx.agentScope,
+  );
+  const neuralMemoryHints = loadNeuralMemoryHintsForProjection(chatTabSessionId);
   const built = buildOwmProjectionBlock(checkpoints, {
     assuranceProfile,
     ...(neuralMemoryHints.todos || neuralMemoryHints.ledgerPointers
@@ -22,7 +30,7 @@ export function formatOwmBlockForProfile(
       : {}),
   });
   if (built.rollup) {
-    recordOwmRollupIfNew(sessionId, built.rollup);
+    recordOwmRollupIfNew(ctx.owmSessionId, built.rollup);
   }
   return built.block;
 }
@@ -35,7 +43,7 @@ export function projectMessagesForNcp(
   mode: PromptProjectionMode,
   sessionId: string | undefined,
   messages: ChatMessage[],
-  assuranceProfile: EcanAssuranceProfile = "standard",
+  assuranceProfile: string = "standard",
 ): ChatMessage[] {
   if (mode === "full_history") {
     return messages;
@@ -44,26 +52,55 @@ export function projectMessagesForNcp(
     return messages;
   }
 
-  const system = messages.filter((m) => m.role === "system");
-  const convo = messages.filter((m) => m.role !== "system");
-  let lastUser = "";
-  for (let i = convo.length - 1; i >= 0; i--) {
-    if (convo[i]!.role === "user") {
-      lastUser = convo[i]!.content;
-      break;
+  const neuralMemoryHints = loadNeuralMemoryHintsForProjection(sessionId);
+  const block = formatOwmBlockForProfile(sessionId, assuranceProfile, 64).trim();
+
+  let checklistLead = "";
+  if (neuralMemoryHints.todos?.length) {
+    const open = neuralMemoryHints.todos.filter(
+      (t) => t.status !== "done" && t.status !== "cancelled",
+    );
+    if (open.length > 0) {
+      checklistLead = buildChecklistPrimacyLead({
+        todos: neuralMemoryHints.todos,
+        todoToolName: "todo_list",
+        hostPrefix: "[Companion]",
+      });
     }
   }
-  if (!lastUser) {
-    return messages;
+
+  const projected = projectMessagesForOwm({
+    messages: messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    })),
+    projectionBlock: block,
+    checklistLead: checklistLead || undefined,
+    agentInteractionType: "chat",
+    preserveLastToolTurn: true,
+  });
+
+  // Ensure divider matches BB/chat-prompt-debug extract when block present.
+  if (projected.hadProjection && projected.lastUser && block) {
+    const system = projected.messages.filter((m) => m.role === "system");
+    const nonSystem = projected.messages.filter((m) => m.role !== "system");
+    // projectMessagesForOwm already composed user content; keep as-is unless empty
+    if (nonSystem.length === 0) {
+      return [
+        ...system.map((m) => ({
+          role: m.role as ChatMessage["role"],
+          content: m.content ?? "",
+        })),
+        {
+          role: "user",
+          content: `${block}${OWM_CURRENT_USER_DIVIDER}${projected.lastUser}`,
+        },
+      ];
+    }
   }
 
-  const block = formatOwmBlockForProfile(sessionId, assuranceProfile, 64).trim();
-  const userContent = block
-    ? `${block}${OWM_CURRENT_USER_DIVIDER}${lastUser}`
-    : lastUser;
-  const owmUser: ChatMessage = {
-    role: "user",
-    content: userContent,
-  };
-  return [...system, owmUser];
+  return projected.messages.map((m) => ({
+    role: m.role as ChatMessage["role"],
+    content: m.content ?? "",
+  }));
 }

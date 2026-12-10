@@ -1,6 +1,6 @@
 # ECAN package segregation
 
-**Status:** Phase C done — Big Brain consumes `@ecan-framework/*@^0.1.0` from npm
+**Status:** Phase C done — Big Brain consumes `@ecan-framework/*@^0.2.0` from npm
 
 Big Brain remains the **reference app**. ECAN is an **independent framework library** that Big Brain consumes.
 
@@ -15,8 +15,8 @@ Big Brain remains the **reference app**. ECAN is an **independent framework libr
 
 Big Brain depends on published packages:
 
-- `@ecan-framework/core`: `^0.1.0`
-- `@ecan-framework/node`: `^0.1.0`
+- `@ecan-framework/core`: `^0.2.0`
+- `@ecan-framework/node`: `^0.2.0`
 
 **GitHub:** https://github.com/mikeballhaus-ambient/ecan-framework  
 **npm:** https://www.npmjs.com/org/ecan-framework  
@@ -30,7 +30,7 @@ Optional sibling checkout (`~/projects/ecan` → `/workspaces/ecan`) is for fram
 | **A** | Extract `@ecan-framework/core` | **Done** |
 | **B** | Decouple product ids + `@ecan-framework/node` + publish metadata | **Done** |
 | **B2** | Sibling folder + `file:` deps (pre-npm test) | **Done** |
-| **C** | GitHub remote for `ecan-framework` + npm publish; Big Brain semver deps | **Done** (`@ecan-framework/*@0.1.0`) |
+| **C** | GitHub remote for `ecan-framework` + npm publish; Big Brain semver deps | **Done** (`@ecan-framework/*@0.2.0`) |
 
 ### Phase B checklist
 
@@ -46,7 +46,7 @@ Optional sibling checkout (`~/projects/ecan` → `/workspaces/ecan`) is for fram
 ### Phase C checklist
 
 - [x] Publish `@ecan-framework/core` and `@ecan-framework/node` from the ECAN repo
-- [x] Big Brain replaces workspace deps with semver ranges (`^0.1.0`)
+- [x] Big Brain replaces workspace deps with semver ranges (`^0.2.0`)
 - [ ] Spec / Zenodo repository URL points at the ECAN repo
 - [x] Remove in-tree / file: `packages/ecan-*` from Big Brain
 

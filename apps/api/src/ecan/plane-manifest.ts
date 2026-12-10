@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type {
   CompetenceProgramDetail,
   CompetenceProgramSummary,
-  EcanAssuranceProfile,
   EcanPlaneId,
   NcpBenchArm,
   NcpESlices,
@@ -83,7 +82,7 @@ export function buildNcpESlices(input: {
 
 export function buildPlaneManifest(input: {
   sessionId?: string;
-  assuranceProfile: EcanAssuranceProfile;
+  assuranceProfile: string;
   planesActive: EcanPlaneId[];
   estimatedPromptChars: number;
   ragHitCount: number;

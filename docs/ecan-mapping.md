@@ -7,10 +7,11 @@
 
 | Package | Role |
 |---------|------|
-| [`@ecan-framework/core`](../../ecan/packages/ecan-core/) (sibling `../ecan`) | Pure types + OWM projection, tool digests/pointers, NCP judge helpers, indicator math (no DB/HTTP) |
-| [`@ecan-framework/node`](../../ecan/packages/ecan-node/) (sibling `../ecan`) | SQLite OWM/metrics stores, tool audits, catalog signing (`configureEcanSqlite`) |
+| [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) (`^0.2.0`) | Pure types + OWM projection, tool digests/pointers, NCP judge helpers, indicator math (no DB/HTTP) |
+| [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) (`^0.2.0`) | SQLite OWM/metrics stores, tool audits, catalog signing (`configureEcanSqlite`) |
 | [`@big-brain/shared`](../packages/shared/) | Product Zod schemas + MCP/voice/`bb.*` defaults; **re-exports** `@ecan-framework/core` for compatibility |
-| [`apps/api/src/ecan/`](../apps/api/src/ecan/) | Chat/Env glue, lab/catalog seed, Fastify routes; thin re-exports of `@ecan-framework/node` |
+| [`apps/api/src/ecan/`](../apps/api/src/ecan/) | Chat/Env glue, **ToolRegistry** + digests, host→OWM todo sync, lab/catalog seed, Fastify routes; thin re-exports of `@ecan-framework/node` |
+| [`apps/api/src/session-todos/`](../apps/api/src/session-todos/) | Companion **host checklist SoT** (`companion_session_todos`); mirrored to OWM via `syncOwmTodosFromForeignList` |
 
 **End state:** ECAN framework and Big Brain become **separate GitHub source repos** — Big Brain depends on published `@ecan-framework/*`, not a shared git tree. Roadmap: [`../plans/ecan-package-segregation.md`](../plans/ecan-package-segregation.md).
 

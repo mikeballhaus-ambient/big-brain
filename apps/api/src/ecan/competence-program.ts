@@ -9,6 +9,7 @@ import {
   ecanAssuranceProfile,
   isCompactCompilerEnabled,
   isEcanReferenceEnabled,
+  isHighAssuranceEffective,
 } from "./p4-audit.js";
 import {
   auditRetrieveDatasetsSigned,
@@ -97,7 +98,7 @@ export function auditCompetenceProgramPreExec(
   allowedMcpServerIds: string[],
   options?: {
     env?: Env;
-    assuranceProfile?: import("@big-brain/shared").EcanAssuranceProfile;
+    assuranceProfile?: string;
     forcedTemplateId?: string;
     tabScope?: ProgramTemplateTabScope;
   },
@@ -130,7 +131,10 @@ export function auditCompetenceProgramPreExec(
   const profile =
     options?.assuranceProfile ??
     (options?.env ? ecanAssuranceProfile(options.env) : undefined);
-  if (profile === "high-assurance" && options?.env) {
+  const highAssurance =
+    profile === "high-assurance" ||
+    (options?.env ? isHighAssuranceEffective(options.env) : false);
+  if (highAssurance && options?.env) {
     if (program.retrieve.enabled && program.retrieve.datasetIds.length > 0) {
       const dsAudit = auditRetrieveDatasetsSigned(
         options.env,

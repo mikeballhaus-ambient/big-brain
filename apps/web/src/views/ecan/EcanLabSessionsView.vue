@@ -166,6 +166,7 @@ const tabs = [
         >
           <Column field="position" header="#" />
           <Column field="title" header="Title" />
+          <Column field="detail" header="Detail" />
           <Column field="status" header="Status" />
           <Column field="provenance" header="Provenance" />
           <Column field="turnIndexCreated" header="Created turn" />

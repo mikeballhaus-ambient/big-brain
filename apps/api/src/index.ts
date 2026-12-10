@@ -42,11 +42,13 @@ import { scheduleMcpWarmupOnBoot } from "./lib/schedule-mcp-warmup-on-boot.js";
 import { mcpRuntimePool } from "./mcp/mcp-runtime-pool.js";
 import { attachMcpRuntimeLogger } from "./mcp/mcp-debug-log.js";
 import { configureEcanSqlite } from "@ecan-framework/node";
+import { ensureHostTodoSchema } from "./session-todos/host-todo-store.js";
 
 const env = loadEnv();
 
 initDb(env.DATA_DIR);
 configureEcanSqlite(getDb);
+ensureHostTodoSchema();
 ensureEcanLabPolicyReady(env);
 ensureCompetenceCatalogReady(env);
 const mcpSeeded = ensureDefaultMcpServers(env);

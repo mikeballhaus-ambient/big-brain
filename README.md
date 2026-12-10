@@ -9,7 +9,7 @@ Big Brain is a **first-class open reference application** for **[ECAN](https://g
 | **This app (reference)** | https://github.com/mikeballhaus-ambient/big-brain |
 | **THE-LAB (reference)** | https://github.com/mikeballhaus-ambient/THE-LAB |
 | **ECAN framework** | https://github.com/mikeballhaus-ambient/ecan-framework |
-| **npm** | [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) · [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) (`^0.1.0`) |
+| **npm** | [`@ecan-framework/core`](https://www.npmjs.com/package/@ecan-framework/core) · [`@ecan-framework/node`](https://www.npmjs.com/package/@ecan-framework/node) (`^0.2.0`) |
 
 **Author:** Michael Ballhaus (`mike@ambienttechnologygroup.com`) · **Ambient Technology Group**
 **Company:** [ambienttechnologygroup.com](https://ambienttechnologygroup.com/)
@@ -66,7 +66,7 @@ Grow → **Train** — export chat JSONL, `compose.train.yml` stub, docs in [`do
 | [`plans/`](plans/README.md) | Session handoff, backlog, phases |
 | [`apps/`](apps/README.md) | `web` (Vue/Vite), `api` (Fastify) |
 | [`packages/shared/`](packages/README.md) | Zod schemas; re-exports `@ecan-framework/core` |
-| [`@ecan-framework/*`](https://github.com/mikeballhaus-ambient/ecan-framework) | Framework from npm (`^0.1.0`) — not vendored in this repo |
+| [`@ecan-framework/*`](https://github.com/mikeballhaus-ambient/ecan-framework) | Framework from npm (`^0.2.0`) — not vendored in this repo |
 | [`runtime/`](runtime/README.md) | Docker Compose, vLLM `llm-chat` + `llm-embed`, manifests |
 
 ## Agents

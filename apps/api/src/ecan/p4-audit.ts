@@ -1,4 +1,4 @@
-import type { EcanAssuranceProfile } from "@big-brain/shared";
+import type { AssurancePolicy } from "@big-brain/shared";
 import {
   auditRagDatasetIds,
   auditToolCall,
@@ -19,8 +19,21 @@ export function isEcanReferenceEnabled(env: Env): boolean {
   return getEcanEffectiveConfig(env).ecanReference;
 }
 
-export function ecanAssuranceProfile(env: Env): EcanAssuranceProfile {
+/** Resolved policy id (preset name or host fork id). */
+export function ecanAssuranceProfile(env: Env): string {
   return getEcanEffectiveConfig(env).assuranceProfile;
+}
+
+export function ecanAssurancePolicy(env: Env): AssurancePolicy {
+  return getEcanEffectiveConfig(env).assurancePolicy;
+}
+
+/** Whether signed-catalog / strict program rules apply (preset or custom policy). */
+export function isHighAssuranceEffective(env: Env): boolean {
+  const policy = ecanAssurancePolicy(env);
+  return (
+    policy.id === "high-assurance" || policy.requireSignedCompetencies === true
+  );
 }
 
 export function isCompactCompilerEnabled(env: Env): boolean {

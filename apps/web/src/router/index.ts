@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { resolveChatRouteSessionId } from "@/composables/useChatSessionStore";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -14,6 +15,10 @@ const router = createRouter({
       name: "chat",
       component: () => import("@/views/ChatView.vue"),
       meta: { title: "Chat", keepAlive: true },
+      async beforeEnter(_to, _from, next) {
+        const sessionId = await resolveChatRouteSessionId();
+        next({ name: "chat-session", params: { sessionId }, replace: true });
+      },
     },
     {
       path: "/chat/:sessionId",

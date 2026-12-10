@@ -7,6 +7,7 @@ import type {
 import {
   auditRagDatasetIds,
   auditToolCall,
+  ecanAssurancePolicy,
   ecanAssuranceProfile,
   isEcanReferenceEnabled,
 } from "./p4-audit.js";
@@ -23,6 +24,9 @@ import {
 import { commitOwmCheckpoint } from "./owm-store.js";
 import { recordEcanTurnMetrics } from "./turn-metrics-store.js";
 import { getLatestLlmJudgeForSession } from "./llm-judge-store.js";
+import { resolveBbOwmContext } from "./bb-owm-session-scope.js";
+import { syncBbOwmTodosFromHost } from "./bb-owm-todo-sync.js";
+import { peekNextOwmTurnIndex } from "./owm-store.js";
 
 function competenceProgramDetailFrom(
   program?: CompetenceProgram,
@@ -125,6 +129,7 @@ export function finalizeEcanTurn(input: {
   }
 
   const assuranceProfile = ecanAssuranceProfile(input.env);
+  const owmCtx = resolveBbOwmContext(input.sessionId);
   const ragUsed = input.ragHitCount > 0 || input.ragDatasetIds.length > 0;
   const planes = planesForTurn({
     ragUsed,
@@ -147,8 +152,21 @@ export function finalizeEcanTurn(input: {
     forwardPasses,
   });
 
+  // Keep OWM mirror aligned before checkpoint (host SoT may have changed this turn).
+  const syncTurn = Math.max(
+    0,
+    peekNextOwmTurnIndex(owmCtx.owmSessionId, owmCtx.agentScope) - 1,
+  );
+  syncBbOwmTodosFromHost({
+    owmSessionId: owmCtx.owmSessionId,
+    agentScope: owmCtx.agentScope,
+    assuranceProfile: ecanAssurancePolicy(input.env),
+    turnIndex: syncTurn,
+  });
+
   const commitResult = commitOwmCheckpoint({
-    sessionId: input.sessionId,
+    sessionId: owmCtx.owmSessionId,
+    agentScope: owmCtx.agentScope,
     lastUserMessage: input.lastUser,
     ragDatasetIds: input.ragDatasetIds,
     toolNamesUsed: input.toolNamesUsed,
@@ -165,8 +183,8 @@ export function finalizeEcanTurn(input: {
   const p3ViaMcp = usesNeuralMemoryMcp(input.toolNamesUsed);
 
   const judgedTurnCeiling = commitResult.summary.turnIndex ?? 0;
-  const priorJudge = input.sessionId
-    ? getLatestLlmJudgeForSession(input.sessionId, {
+  const priorJudge = owmCtx.owmSessionId
+    ? getLatestLlmJudgeForSession(owmCtx.owmSessionId, {
         beforeTurnIndex: judgedTurnCeiling,
       })
     : null;
@@ -180,7 +198,7 @@ export function finalizeEcanTurn(input: {
     : undefined;
 
   recordEcanTurnMetrics({
-    sessionId: input.sessionId,
+    sessionId: owmCtx.owmSessionId,
     ncpE,
     compiler: input.compiler,
     assuranceProfile,
@@ -238,10 +256,14 @@ export type ToolAuditInput = {
 
 export function makeToolAuditCallback(env: Env) {
   if (!isEcanReferenceEnabled(env)) return undefined;
-  const profile = ecanAssuranceProfile(env);
+  const assurancePolicy = ecanAssurancePolicy(env);
   const argPolicy = getEffectiveMcpToolArgPolicy(env);
   return (input: ToolAuditInput) => {
-    const result = auditToolCall(input.openAiToolName, input.routeKnown, profile);
+    const result = auditToolCall(
+      input.openAiToolName,
+      input.routeKnown,
+      assurancePolicy,
+    );
     if (!result.ok) {
       return { allow: false, reason: result.reason };
     }

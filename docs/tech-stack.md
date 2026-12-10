@@ -29,7 +29,7 @@
 
 ## Shared — `packages/shared` + `@ecan-framework/core`
 
-- **Sibling `../ecan` (`@ecan-framework/core`, `@ecan-framework/node`)** — framework packages linked via `file:` until npm publish
+- **`@ecan-framework/core` / `@ecan-framework/node` (`^0.2.0`)** — published framework packages from npm ([ecan-framework](https://github.com/mikeballhaus-ambient/ecan-framework))
 - **`packages/shared` (`@big-brain/shared`)** — product Zod schemas, MCP/voice defaults; re-exports `@ecan-framework/core`
 
 ## Embedded runtime (Docker Compose)

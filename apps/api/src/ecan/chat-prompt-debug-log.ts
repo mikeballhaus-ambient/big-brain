@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { FastifyBaseLogger } from "fastify";
-import type { ChatMessage } from "@big-brain/shared";
+import { OWM_CURRENT_USER_DIVIDER, type ChatMessage } from "@big-brain/shared";
 import type { Env } from "../env.js";
 import { getEcanEffectiveConfig } from "./ecan-effective.js";
 import { estimatePromptTokens } from "./plane-manifest.js";
@@ -165,7 +165,7 @@ export type ChatPromptDebugTurnRecord = {
   }>;
 };
 
-const OWM_SPLIT = "\n\n---\nCurrent user message:\n";
+const OWM_SPLIT = OWM_CURRENT_USER_DIVIDER;
 
 function buildPlainTextTranscript(messages: ChatPromptDebugMessage[]): string {
   return messages
@@ -540,4 +540,65 @@ export async function appendChatPromptDebugToolRound(
 
 function sanitizePathSegment(id: string): string {
   return id.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 128);
+}
+
+const PROMPT_DEBUG_READ_MAX = 2_000_000;
+
+export async function readChatPromptDebugTurn(input: {
+  env: Env;
+  ecanSessionId: string;
+  turnId: string;
+  maxChars?: number;
+}): Promise<{
+  text: string;
+  truncated: boolean;
+  owmSection?: string;
+  projectedUserMessages?: string[];
+} | null> {
+  const max = input.maxChars ?? PROMPT_DEBUG_READ_MAX;
+  const file = path.join(
+    debugDir(input.env, input.ecanSessionId),
+    `${sanitizePathSegment(input.turnId)}.json`,
+  );
+  try {
+    let text = await fs.readFile(file, "utf8");
+    let truncated = false;
+    if (text.length > max) {
+      text = text.slice(0, max);
+      truncated = true;
+    }
+    let owmSection: string | undefined;
+    let projectedUserMessages: string[] | undefined;
+    try {
+      const parsed = JSON.parse(text) as {
+        owmBlockExtract?: { owmSection?: string };
+        projectedClientMessages?: Array<{ role?: string; content?: string }>;
+        ecanLlmRequestPass1?: {
+          messages?: Array<{ role?: string; content?: string }>;
+        };
+      };
+      if (typeof parsed.owmBlockExtract?.owmSection === "string") {
+        owmSection = parsed.owmBlockExtract.owmSection;
+      }
+      const users = (
+        parsed.ecanLlmRequestPass1?.messages ??
+        parsed.projectedClientMessages ??
+        []
+      )
+        .filter((m) => m?.role === "user" && typeof m.content === "string")
+        .map((m) => String(m.content).trim())
+        .filter(Boolean);
+      if (users.length) projectedUserMessages = users;
+      if (!owmSection && users.length === 1) {
+        const content = users[0]!;
+        const idx = content.indexOf(OWM_SPLIT);
+        owmSection = idx >= 0 ? content.slice(0, idx) : content;
+      }
+    } catch {
+      /* raw text only */
+    }
+    return { text, truncated, owmSection, projectedUserMessages };
+  } catch {
+    return null;
+  }
 }

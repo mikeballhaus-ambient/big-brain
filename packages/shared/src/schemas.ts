@@ -411,6 +411,13 @@ export const ChatStreamEventSchema = z.discriminatedUnion("type", [
     toolActivity: z.array(ChatToolActivityItemSchema).optional(),
     planeManifest: PlaneManifestSchema.optional(),
     ecanSessionId: z.string().uuid().optional(),
+    /** When lab chatPromptDebug is on — fetch dump / OWM projection. */
+    promptDebug: z
+      .object({
+        turnId: z.string().uuid(),
+        virtualPath: z.string().min(1),
+      })
+      .optional(),
   }),
   z.object({
     type: z.literal("error"),

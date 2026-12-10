@@ -60,7 +60,7 @@ When `BB_ECAN_LAB=1`, overrides persist in **`ecan_lab_policy`** (SQLite; one-ti
 |-------|--------|
 | `ecanReference` | Toggle ECAN without restarting API |
 | `compactCompiler` | P0 compile on/off |
-| `chatPromptDebug` | Write ECAN vs baseline request JSON under `DATA_DIR/ecan-chat-prompt-debug/` |
+| `chatPromptDebug` | Write ECAN vs baseline request JSON under `DATA_DIR/ecan-chat-prompt-debug/`; Chat shows **Show prompt dump** / **Show OWM projection** (hides cognition offload) |
 | `toolResultOffload` | `inline` \| `pointer` \| `hybrid` |
 | `assuranceProfile` | `standard` \| `high-assurance` \| `baseline` |
 | `ncpBenchmarkMode` | Enable benchmark arms in chat |

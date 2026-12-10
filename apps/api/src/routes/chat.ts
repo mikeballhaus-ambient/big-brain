@@ -45,8 +45,12 @@ import {
   summarizeCompetenceProgram,
 } from "../ecan/competence-program.js";
 import { filterMcpServersByAssurance } from "../ecan/competence-catalog.js";
-import { ecanAssuranceProfile, isEcanReferenceEnabled } from "../ecan/p4-audit.js";
-import { orchestratorTodosFromUserMessage } from "../ecan/owm-todo-orchestrator.js";
+import {
+  ecanAssuranceProfile,
+  isEcanReferenceEnabled,
+  isHighAssuranceEffective,
+} from "../ecan/p4-audit.js";
+import { bbOrchestratorTodosFromUserMessage } from "../ecan/bb-todo-orchestrator.js";
 import { getActiveChildDelegation } from "../session-delegation-store.js";
 import {
   DEFAULT_SEEDED_MCP_DELEGATION_SERVER_ID,
@@ -148,6 +152,16 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
         ? (parsed.data.ecanSessionId ?? randomUUID())
         : parsed.data.ecanSessionId;
 
+    const promptDebugDone =
+      isChatPromptDebugEnabled(env) && ecanSessionId
+        ? {
+            promptDebug: {
+              turnId: promptDebugTurnId,
+              virtualPath: `data/ecan-chat-prompt-debug/${ecanSessionId}/${promptDebugTurnId}.json`,
+            },
+          }
+        : {};
+
     if (ecanSessionId) {
       const execGate = checkSessionExecutionBlocked(env, ecanSessionId);
       if (execGate.blocked) {
@@ -211,7 +225,7 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
         : { allowed: mcpServerIds, rejected: [] as string[] };
     if (
       bench.ecanEnabled &&
-      assuranceProfile === "high-assurance" &&
+      isHighAssuranceEffective(env) &&
       catalogFilter.rejected.length > 0
     ) {
       request.log.warn(
@@ -258,7 +272,7 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
     if (
       toolsActive &&
       mcpServerIds.length === 0 &&
-      assuranceProfile === "high-assurance"
+      isHighAssuranceEffective(env)
     ) {
       return replyChatStreamFailure(reply, 400, {
         error:
@@ -287,7 +301,7 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
       ? summarizeCompetenceProgram(competenceProgram)
       : undefined;
     const labTemplateId =
-      assuranceProfile === "high-assurance" && isEcanLabApiEnabled(env)
+      isHighAssuranceEffective(env) && isEcanLabApiEnabled(env)
         ? readEcanLabSettings(env).assuranceProgramTemplateId
         : undefined;
     const competenceTemplateId =
@@ -377,8 +391,8 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
 
     const applySessionTodosFromUser = () => {
       if (!ecanSessionId) return;
-      orchestratorTodosFromUserMessage({
-        sessionId: ecanSessionId,
+      bbOrchestratorTodosFromUserMessage({
+        chatTabSessionId: ecanSessionId,
         lastUser,
         assuranceProfile: isEcanReferenceEnabled(env)
           ? ecanAssuranceProfile(env)
@@ -770,6 +784,7 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
               assistantMessage,
               ...buildStreamDoneRag(),
               ...ecanExtras,
+              ...promptDebugDone,
             });
             reply.raw.end();
             return;
@@ -853,6 +868,7 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
             ...buildStreamDoneRag(),
             toolActivity: toolActivity.length > 0 ? toolActivity : undefined,
             ...ecanExtras,
+            ...promptDebugDone,
           });
           reply.raw.end();
         return;
@@ -901,6 +917,7 @@ export async function registerChatRoutes(app: FastifyInstance, env: Env) {
         assistantMessage,
         ...buildStreamDoneRag(),
         ...ecanExtras,
+        ...promptDebugDone,
       });
       reply.raw.end();
     } catch (err) {

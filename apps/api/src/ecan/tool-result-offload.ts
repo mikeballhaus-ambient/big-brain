@@ -4,17 +4,16 @@ import { previewText } from "../mcp/format-tool-result.js";
 import {
   buildToolCallPointerArguments,
   buildToolRequestActionHint,
-  buildToolResultActionHint,
-  buildToolResultDigest,
-  buildToolResultPointerPayload,
-  classifyToolResultOffload,
-  formatToolResultPointerMessage,
   type ToolResultOffloadMode,
 } from "@big-brain/shared";
+import { renderAndLedgerToolResult } from "@ecan-framework/node";
 import { appendOwmLedgerEvent } from "./owm-ledger-store.js";
 import { peekNextOwmTurnIndex } from "./owm-store.js";
 import { getEcanEffectiveConfig } from "./ecan-effective.js";
 import { isEcanReferenceEnabled } from "./p4-audit.js";
+import { resolveBbOwmContext } from "./bb-owm-session-scope.js";
+import { getBbEcanRuntime, getBbToolRegistry } from "./bb-ecan-runtime.js";
+import { recordBbToolPointer } from "./tool-pointer-ring.js";
 
 export function toolResultOffloadMode(env: Env): ToolResultOffloadMode {
   return getEcanEffectiveConfig(env).toolResultOffload;
@@ -22,6 +21,7 @@ export function toolResultOffloadMode(env: Env): ToolResultOffloadMode {
 
 export function recordToolExecutionToLedger(input: {
   sessionId: string;
+  agentScope?: string;
   turnIndex: number;
   toolCallId: string;
   toolName: string;
@@ -33,6 +33,7 @@ export function recordToolExecutionToLedger(input: {
   const preview = previewText(fullText, 320);
   const event = appendOwmLedgerEvent({
     sessionId: input.sessionId,
+    agentScope: input.agentScope,
     turnIndex: input.turnIndex,
     eventType: "tool_execution",
     payload: {
@@ -57,6 +58,7 @@ export type CompactableToolCall = {
 
 export function recordToolCallRequestToLedger(input: {
   sessionId: string;
+  agentScope?: string;
   turnIndex: number;
   toolCallId: string;
   toolName: string;
@@ -66,6 +68,7 @@ export function recordToolCallRequestToLedger(input: {
   const argumentsJson = input.argumentsJson ?? "";
   const event = appendOwmLedgerEvent({
     sessionId: input.sessionId,
+    agentScope: input.agentScope,
     turnIndex: input.turnIndex,
     eventType: "tool_call_request",
     payload: {
@@ -95,13 +98,15 @@ export function compactAssistantToolCallsForLlm(input: {
     return { toolCalls: input.toolCalls, offloadCount: 0 };
   }
 
+  const ctx = resolveBbOwmContext(input.sessionId);
   let offloadCount = 0;
   const toolCalls = input.toolCalls.map((tc) => {
     const rawArgs = tc.function.arguments ?? "";
     const mcpName =
       input.resolveMcpToolName(tc.function.name) ?? tc.function.name;
     const ledgerEventId = recordToolCallRequestToLedger({
-      sessionId: input.sessionId!,
+      sessionId: ctx.owmSessionId,
+      agentScope: ctx.agentScope,
       turnIndex: input.turnIndex,
       toolCallId: tc.id,
       toolName: mcpName,
@@ -135,7 +140,6 @@ export function shouldOffloadToolResultToLedger(input: {
     return false;
   }
   if (mode === "pointer") return true;
-  // hybrid: ECAN session tabs always pointer (small models / refactor state — full body in ledger)
   return true;
 }
 
@@ -152,51 +156,64 @@ export function formatToolContentForLlm(input: {
 }): { content: string; offloaded: boolean } {
   const fullText = input.fullText;
 
-  if (!shouldOffloadToolResultToLedger({
-    env: input.env,
-    sessionId: input.sessionId,
-    fullText,
-  })) {
+  if (
+    !shouldOffloadToolResultToLedger({
+      env: input.env,
+      sessionId: input.sessionId,
+      fullText,
+    })
+  ) {
     return { content: fullText, offloaded: false };
   }
 
-  const { ledgerEventId } = recordToolExecutionToLedger({
-    sessionId: input.sessionId!,
-    turnIndex: input.turnIndex,
-    toolCallId: input.toolCallId,
+  const ctx = resolveBbOwmContext(input.sessionId!);
+  const mode = toolResultOffloadMode(input.env);
+  const runtime = getBbEcanRuntime(input.env);
+  const rendered = renderAndLedgerToolResult({
     toolName: input.toolName,
-    serverName: input.serverName,
-    ok: input.ok,
     fullText,
+    offloadMode: mode,
+    adapter: runtime.tools,
+    registry: getBbToolRegistry(),
+    sessionId: ctx.owmSessionId,
+    agentScope: ctx.agentScope,
+    turnIndex: input.turnIndex,
+    eventType: "tool_result",
+    extraPayload: {
+      toolCallId: input.toolCallId,
+      serverName: input.serverName,
+      toolArgs: input.toolArgs,
+    },
   });
 
-  const offloadClass = classifyToolResultOffload(input.toolName);
-  const digest =
-    offloadClass === "stateful"
-      ? buildToolResultDigest(input.toolName, fullText)
-      : undefined;
-  const pointer = buildToolResultPointerPayload({
-    ledgerEventId,
-    toolName: input.toolName,
-    ok: input.ok,
-    byteLen: fullText.length,
-    actionHint: buildToolResultActionHint({
+  if (rendered.ledgerEventId) {
+    let ok = input.ok;
+    if (rendered.digest && typeof rendered.digest.ok === "boolean") {
+      ok = rendered.digest.ok;
+    }
+    recordBbToolPointer(ctx.owmSessionId, {
+      ledgerEventId: rendered.ledgerEventId,
+      turnIndex: input.turnIndex,
       toolName: input.toolName,
-      toolArgs: input.toolArgs,
-      fullText,
-    }),
-    offloadClass,
-    digest,
-  });
+      ok,
+      byteLen: fullText.length,
+      digestSummary: rendered.digestSummary,
+      ...(ctx.agentScope ? { agentId: ctx.agentScope } : {}),
+    });
+  }
+
   return {
-    content: formatToolResultPointerMessage(pointer),
-    offloaded: true,
+    content: rendered.modelText,
+    offloaded: rendered.offloaded,
   };
 }
 
 /** Turn index for in-flight chat (matches checkpoint index on commit). */
-export function currentOwmTurnIndexForSession(sessionId: string): number {
-  return peekNextOwmTurnIndex(sessionId);
+export function currentOwmTurnIndexForSession(
+  chatTabSessionId: string,
+): number {
+  const ctx = resolveBbOwmContext(chatTabSessionId);
+  return peekNextOwmTurnIndex(ctx.owmSessionId, ctx.agentScope);
 }
 
 export function llmTranscriptCharEstimate(

@@ -23,6 +23,13 @@ function onLabel(on: boolean) {
     <template #content>
       <ul class="m-0 list-none space-y-2 p-0 text-sm">
         <li class="flex flex-wrap items-center gap-2">
+          <span class="text-muted-color">Lab overrides</span>
+          <Tag
+            :value="onLabel(effective.hostSettingsEnabled)"
+            severity="secondary"
+          />
+        </li>
+        <li class="flex flex-wrap items-center gap-2">
           <span class="text-muted-color">ECAN reference</span>
           <Tag :value="onLabel(effective.ecanReference)" severity="secondary" />
           <Tag :value="effective.sources.ecanReference" severity="secondary" />

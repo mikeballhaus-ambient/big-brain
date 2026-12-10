@@ -61,7 +61,7 @@ Deep dives: [`documentation-map.md`](documentation-map.md).
 | **UI** | Vue 3 + PrimeVue + Tailwind; **not** Gradio for product |
 | **API** | Node **Fastify** + Zod |
 | **Git** | This repository’s own `.git` |
-| **ECAN packaging** | npm `@ecan-framework/core` + `@ecan-framework/node` `^0.1.0` — [`ecan-package-segregation.md`](ecan-package-segregation.md) |
+| **ECAN packaging** | npm `@ecan-framework/core` + `@ecan-framework/node` `^0.2.0` — [`ecan-package-segregation.md`](ecan-package-segregation.md) |
 
 Defaults: [`open-decisions.md`](open-decisions.md).
 
@@ -99,7 +99,7 @@ Diagrams: [`../docs/architecture.md`](../docs/architecture.md), [`../design/dock
 | Monorepo | Root `package.json`, workspaces, `docker:up` / `down` / `logs` |
 | `apps/api` | Fastify — runtime routes + `POST /api/v1/chat/stream` (SSE → **llm-chat** completions) |
 | `apps/web` | Vue shell + **`/chat`** (`ChatView`) — Companion thread, streaming send; Runtime settings |
-| npm `@ecan-framework/*` | `@ecan-framework/core` + `@ecan-framework/node` `^0.1.0` ([ecan-framework](https://github.com/mikeballhaus-ambient/ecan-framework)) |
+| npm `@ecan-framework/*` | `@ecan-framework/core` + `@ecan-framework/node` `^0.2.0` ([ecan-framework](https://github.com/mikeballhaus-ambient/ecan-framework)) |
 | `packages/shared` | Zod runtime types + `ChatStreamRequest` / events; re-exports `@ecan-framework/core`; `DEFAULT_COMPANION` system prompt |
 | `runtime/compose` | chroma + **vLLM `llm-chat` + `llm-embed`** + api + web (`--profile app`) |
 | `.devcontainer/` | Node 22 + docker-outside-of-docker |

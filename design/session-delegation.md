@@ -41,6 +41,15 @@ All vLLM chat completions pass through `withLlmChatSlot` in plain stream and MCP
 
 WebSocket `delegation.tab_requested` → `createDelegatedChatSession` (pre-seeds **user** bubble with `taskBrief`), `bindSessionDelegation`, **router activates child tab**, `loadMessages`, auto-stream assistant (`skipUserBubble`). `delegation.completed` while on child tab → **router activates parent tab** + toast. Banner + locked scopes on child tab.
 
+## OWM session + agent scope
+
+Dexie still uses a **child tab UUID** for messages. ECAN partitions via [`resolveBbOwmContext`](../apps/api/src/ecan/bb-owm-session-scope.ts):
+
+- **`owmSessionId`** = `parentSessionId` (one ECAN session for the delegation tree)
+- **`agentScope`** = `delegate.<delegationId>`
+
+Host session todos, OWM mirror sync, ledger, checkpoints, and Neural projection for the child tab use that partition so the child’s checklist does not mix with the parent’s.
+
 ## ECAN templates (D4)
 
 Catalog: `bb.program.delegate-parent.v1`, `bb.program.delegate-child.v1`. Child turns clamp scopes; HA uses child template audit.

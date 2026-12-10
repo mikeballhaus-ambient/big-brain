@@ -17,7 +17,7 @@
     "dev": "tsc -p tsconfig.json -w --preserveWatchOutput"
   },
   "dependencies": {
-    "@ecan-framework/core": "^0.1.0",
+    "@ecan-framework/core": "^0.2.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {

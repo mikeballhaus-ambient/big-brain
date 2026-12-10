@@ -24,9 +24,7 @@ const {
   expectedMcpSignature,
   expectedDatasetSignature,
   expectedProgramTemplateSignature,
-} = await import(
-  `file://${path.resolve(root, "../ecan/packages/ecan-node/src/competence-catalog-signing.ts")}`
-);
+} = await import("@ecan-framework/node");
 
 const presetIds = {
   fs: "8f14e45f-ceea-467f-a0fc-138e5909910a",

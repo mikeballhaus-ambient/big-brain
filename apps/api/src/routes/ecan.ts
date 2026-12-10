@@ -124,7 +124,7 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
 
   app.get("/api/v1/ecan/config", async (_request, reply) => {
     const effective = getEcanEffectiveConfig(env);
-    if (!effective.ecanReference && !effective.labEnabled) {
+    if (!effective.ecanReference && !effective.hostSettingsEnabled) {
       return reply.status(404).send({ error: "ECAN reference mode is disabled" });
     }
     return {
@@ -134,7 +134,9 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
       assuranceProfile: effective.assuranceProfile,
       chatPromptDebug: effective.chatPromptDebug,
       toolResultOffload: effective.toolResultOffload,
-      labEnabled: effective.labEnabled,
+      hostSettingsEnabled: effective.hostSettingsEnabled,
+      /** @deprecated Use hostSettingsEnabled */
+      labEnabled: effective.hostSettingsEnabled,
     };
   });
 
@@ -149,6 +151,36 @@ export async function registerEcanRoutes(app: FastifyInstance, env: Env) {
     const checkpoints = listOwmCheckpoints(params.data.sessionId);
     return { sessionId: params.data.sessionId, checkpoints };
   });
+
+  app.get(
+    "/api/v1/ecan/sessions/:sessionId/prompt-debug/:turnId",
+    async (request, reply) => {
+      if (!isEcanReferenceEnabled(env)) {
+        return reply.status(404).send({ error: "ECAN reference mode is disabled" });
+      }
+      const params = z
+        .object({
+          sessionId: z.string().uuid(),
+          turnId: z.string().uuid(),
+        })
+        .safeParse(request.params);
+      if (!params.success) {
+        return reply.status(400).send({ error: "Invalid session or turn id" });
+      }
+      const { readChatPromptDebugTurn } = await import(
+        "../ecan/chat-prompt-debug-log.js"
+      );
+      const data = await readChatPromptDebugTurn({
+        env,
+        ecanSessionId: params.data.sessionId,
+        turnId: params.data.turnId,
+      });
+      if (!data) {
+        return reply.status(404).send({ error: "Prompt debug turn not found" });
+      }
+      return data;
+    },
+  );
 
   app.get(
     "/api/v1/ecan/sessions/:sessionId/judge-holds",
